@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev, "feat/**"]
+  pull_request:
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: ubuntu-latest
+            python-version: "3.13"
+          - os: windows-latest
+            python-version: "3.12"
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+      SUBICULUM_EMBEDDER: "fake"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install Subiculum with dev and sync extras
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,sync]"
+
+      - name: Lint with Ruff
+        run: ruff check subiculum tests bench scripts
+
+      - name: Run test suite
+        run: pytest tests/ -v
+
+      - name: Smoke-test synthetic benchmark (fake embedder)
+        run: python bench/run_benchmark.py --quick --embedder fake
+
+      - name: Security gate (working tree + git history)
+        run: python scripts/security_gate.py --check-history
+
+  package-smoke:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build wheel and sdist
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+
+      - name: Scan distribution archives
+        run: python scripts/security_gate.py --dist dist
+
+      - name: Clean venv install smoke test (no optional sync extra)
+        run: |
+          python -m venv /tmp/subiculum-clean
+          /tmp/subiculum-clean/bin/pip install dist/*.whl
+          /tmp/subiculum-clean/bin/python - <<'PY'
+          import json, subprocess, tempfile
+          from pathlib import Path
+          exe = "/tmp/subiculum-clean/bin/subiculum"
+          with tempfile.TemporaryDirectory() as td:
+              data = Path(td) / "data"
+              bak = Path(td) / "bak.db"
+              doc = json.loads(subprocess.check_output([exe, "--data-dir", str(data), "doctor", "--json"], text=True))
+              assert doc["ok"] is True, doc
+              wr = json.loads(subprocess.check_output([exe, "--data-dir", str(data), "--embedder", "fake", "write", "--project", "default", "--title", "Smoke", "--body", "Clean wheel install works", "--json"], text=True))
+              assert wr["status"] == "applied", wr
+              sr = json.loads(subprocess.check_output([exe, "--data-dir", str(data), "--embedder", "fake", "search", "--project", "default", "--query", "wheel install", "--json"], text=True))
+              assert len(sr["hits"]) >= 1, sr
+              bk = json.loads(subprocess.check_output([exe, "--data-dir", str(data), "backup", "--to", str(bak), "--json"], text=True))
+              assert bk["lossless"] is True and bk["integrity"] == "ok" and bk["role"] == "primary", bk
+              req = json.dumps([{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}, {"jsonrpc": "2.0", "id": 2, "method": "ping"}]) + "\n"
+              out = subprocess.run([exe, "--data-dir", str(data), "--embedder", "fake", "mcp-stdio"], input=req, text=True, capture_output=True, check=True)
+              batch = json.loads(out.stdout.strip())
+              assert isinstance(batch, list) and batch[0]["result"]["protocolVersion"] == "2025-03-26" and batch[1]["result"] == {}, batch
+          PY

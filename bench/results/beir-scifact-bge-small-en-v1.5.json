@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "dataset": "BEIR/scifact",
+    "model": "BAAI/bge-small-en-v1.5",
+    "dim": 384,
+    "chunk_max_chars": 1800,
+    "chunk_overlap": 200,
+    "ndcg_gain": "linear_trec_eval",
+    "fts_profile": "en_porter_unicode61+zh_dual",
+    "reused_db": false,
+    "reused_db_metadata_verified": false,
+    "queries": 300,
+    "corpus_desc": "5183 docs",
+    "db_bytes": 57307136,
+    "index_s": 936.83,
+    "elapsed_s": 1022.77
+  },
+  "methods": {
+    "char_bigram": {
+      "recall_at_5": 0.1461,
+      "recall_at_10": 0.1628,
+      "ndcg_at_10": 0.1267,
+      "mrr_at_10": 0.1174,
+      "hit_at_5": 0.15,
+      "p50_ms": 48.28
+    },
+    "fts5_only": {
+      "recall_at_5": 0.7493,
+      "recall_at_10": 0.7928,
+      "ndcg_at_10": 0.678,
+      "mrr_at_10": 0.6468,
+      "hit_at_5": 0.7733,
+      "p50_ms": 62.7
+    },
+    "vector_only": {
+      "recall_at_5": 0.7694,
+      "recall_at_10": 0.8486,
+      "ndcg_at_10": 0.718,
+      "mrr_at_10": 0.6806,
+      "hit_at_5": 0.7867,
+      "p50_ms": 39.76
+    },
+    "naive_rrf_k60": {
+      "recall_at_5": 0.7768,
+      "recall_at_10": 0.8501,
+      "ndcg_at_10": 0.7179,
+      "mrr_at_10": 0.682,
+      "hit_at_5": 0.7933,
+      "p50_ms": 104.34
+    },
+    "subiculum_hybrid": {
+      "recall_at_5": 0.7943,
+      "recall_at_10": 0.8679,
+      "ndcg_at_10": 0.7385,
+      "mrr_at_10": 0.7016,
+      "hit_at_5": 0.81,
+      "p50_ms": 103.83
+    }
+  }
+}

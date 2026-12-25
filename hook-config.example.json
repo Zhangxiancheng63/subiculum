@@ -1,0 +1,21 @@
+{
+  "mcp_host": "127.0.0.1",
+  "mcp_port": 18765,
+  "authorized_projects": [
+    "personal",
+    "workspace-alpha",
+    "client-acme"
+  ],
+  "project_bindings": {
+    "/work/demo-repo": "workspace-alpha",
+    "https://github.com/example-org/client-acme-docs": "client-acme"
+  },
+  "project_boundaries": {
+    "personal": "personal",
+    "workspace-alpha": "employer",
+    "client-acme": "client"
+  },
+  "cold_start_queries": {
+    "/work/demo-repo": "architecture conventions decisions pitfalls"
+  }
+}

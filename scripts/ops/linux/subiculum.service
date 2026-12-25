@@ -1,0 +1,22 @@
+[Unit]
+Description=Subiculum Local-First Memory Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Replace with your local service user, virtual environment, and config path
+User=subiculum
+WorkingDirectory=/opt/subiculum
+Environment=PYTHONUTF8=1
+Environment=NO_PROXY=127.0.0.1,localhost,100.64.0.0/10
+# Optionally load secrets from an environment file (chmod 600):
+# EnvironmentFile=/etc/subiculum/subiculum.env
+ExecStart=/opt/subiculum/.venv/bin/subiculum serve --role primary --config /etc/subiculum/config.local.toml --log-file /var/lib/subiculum/logs/subiculum-primary.log
+Restart=on-failure
+RestartSec=5
+Nice=0
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

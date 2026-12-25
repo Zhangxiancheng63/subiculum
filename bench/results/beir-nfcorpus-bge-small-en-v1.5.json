@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "dataset": "BEIR/nfcorpus",
+    "model": "BAAI/bge-small-en-v1.5",
+    "dim": 384,
+    "chunk_max_chars": 1800,
+    "chunk_overlap": 200,
+    "ndcg_gain": "linear_trec_eval",
+    "fts_profile": "en_porter_unicode61+zh_dual",
+    "reused_db": false,
+    "reused_db_metadata_verified": false,
+    "queries": 323,
+    "corpus_desc": "3633 docs",
+    "db_bytes": 42676224,
+    "index_s": 715.82,
+    "elapsed_s": 751.89
+  },
+  "methods": {
+    "char_bigram": {
+      "recall_at_5": 0.0149,
+      "recall_at_10": 0.0221,
+      "ndcg_at_10": 0.0464,
+      "mrr_at_10": 0.1018,
+      "hit_at_5": 0.1486,
+      "p50_ms": 17.01
+    },
+    "fts5_only": {
+      "recall_at_5": 0.122,
+      "recall_at_10": 0.1534,
+      "ndcg_at_10": 0.3273,
+      "mrr_at_10": 0.5365,
+      "hit_at_5": 0.6502,
+      "p50_ms": 7.14
+    },
+    "vector_only": {
+      "recall_at_5": 0.1317,
+      "recall_at_10": 0.1626,
+      "ndcg_at_10": 0.3413,
+      "mrr_at_10": 0.5287,
+      "hit_at_5": 0.6471,
+      "p50_ms": 25.77
+    },
+    "naive_rrf_k60": {
+      "recall_at_5": 0.1408,
+      "recall_at_10": 0.1763,
+      "ndcg_at_10": 0.3613,
+      "mrr_at_10": 0.5622,
+      "hit_at_5": 0.6935,
+      "p50_ms": 35.45
+    },
+    "subiculum_hybrid": {
+      "recall_at_5": 0.1418,
+      "recall_at_10": 0.173,
+      "ndcg_at_10": 0.362,
+      "mrr_at_10": 0.5591,
+      "hit_at_5": 0.6873,
+      "p50_ms": 38.95
+    }
+  }
+}

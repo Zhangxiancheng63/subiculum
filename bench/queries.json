@@ -1,0 +1,754 @@
+{
+  "schema_version": "1.0",
+  "seed": 20261223,
+  "description": "100% synthetic bilingual engineering benchmark queries and cross-project authorization probes for Subiculum (alpha-core=120, beta-api=100, gamma-ops=80).",
+  "project_counts": {
+    "alpha-core": 120,
+    "beta-api": 100,
+    "gamma-ops": 80
+  },
+  "queries": [
+    {
+      "id": "q01",
+      "category": "exact_ident",
+      "project": "alpha-core",
+      "query": "ERR_TX_LOCK_WAIT_4091 事务等待行锁超时怎么排查",
+      "expected_canonical_ids": [
+        "alpha-core/001-tx-lock-wait-timeout.md"
+      ]
+    },
+    {
+      "id": "q02",
+      "category": "exact_ident",
+      "project": "alpha-core",
+      "query": "max_prepared_transactions=0 导致两阶段提交失败怎么调整",
+      "expected_canonical_ids": [
+        "alpha-core/002-pg-prepared-xacts.md"
+      ]
+    },
+    {
+      "id": "q03",
+      "category": "exact_ident",
+      "project": "alpha-core",
+      "query": "grpc.keepalive_permit_without_calls 误触发 GOAWAY too_many_pings",
+      "expected_canonical_ids": [
+        "alpha-core/003-grpc-keepalive-ping.md"
+      ]
+    },
+    {
+      "id": "q04",
+      "category": "exact_ident",
+      "project": "alpha-core",
+      "query": "SQLite wal_autocheckpoint 设太大引发 -wal 文件膨胀",
+      "expected_canonical_ids": [
+        "alpha-core/004-sqlite-wal-autocheckpoint.md"
+      ]
+    },
+    {
+      "id": "q05",
+      "category": "exact_ident",
+      "project": "alpha-core",
+      "query": "idle_in_transaction_session_timeout 触发 25P03 连接中断",
+      "expected_canonical_ids": [
+        "alpha-core/005-pg-idle-in-tx-timeout.md"
+      ]
+    },
+    {
+      "id": "q06",
+      "category": "exact_ident",
+      "project": "alpha-core",
+      "query": "autovacuum_freeze_max_age 接近阈值出现 wraparound 告警",
+      "expected_canonical_ids": [
+        "alpha-core/006-pg-autovacuum-freeze.md"
+      ]
+    },
+    {
+      "id": "q07",
+      "category": "exact_ident",
+      "project": "alpha-core",
+      "query": "ERR_LEDGER_REV_CONFLICT_4120 乐观锁版本碰撞退避重试",
+      "expected_canonical_ids": [
+        "alpha-core/007-ledger-cas-err-code.md"
+      ]
+    },
+    {
+      "id": "q08",
+      "category": "exact_ident",
+      "project": "alpha-core",
+      "query": "lease_fencing_epoch_min 拦截过期主节点幽灵写入",
+      "expected_canonical_ids": [
+        "alpha-core/008-raft-fencing-token.md"
+      ]
+    },
+    {
+      "id": "q09",
+      "category": "colloquial_zh",
+      "project": "alpha-core",
+      "query": "高峰期下单接口老是卡顿报错，查下来是两笔操作互相占着对方要改的记录不肯放，怎么从根上避免",
+      "expected_canonical_ids": [
+        "alpha-core/009-deadlock-ab-order.md"
+      ]
+    },
+    {
+      "id": "q10",
+      "category": "colloquial_zh",
+      "project": "alpha-core",
+      "query": "库存预扣那一步网络丢包没到，后面补偿请求先跑过来了，接着延迟的扣减又到了，余额一直挂着不释放",
+      "expected_canonical_ids": [
+        "alpha-core/010-tcc-empty-rollback.md"
+      ]
+    },
+    {
+      "id": "q11",
+      "category": "colloquial_zh",
+      "project": "alpha-core",
+      "query": "改完账本库再发队列消息，中间进程挂了导致下游一直没收到通知，既不想丢消息也不想重复扣款该怎么设计",
+      "expected_canonical_ids": [
+        "alpha-core/011-outbox-cdc-relay.md"
+      ]
+    },
+    {
+      "id": "q12",
+      "category": "colloquial_zh",
+      "project": "alpha-core",
+      "query": "核心服务隔半天就集体报拿不到数据库连接，但是看机器 CPU 和内存都挺空闲，重启一下马上又好了",
+      "expected_canonical_ids": [
+        "alpha-core/012-pg-pool-exhaustion.md"
+      ]
+    },
+    {
+      "id": "q13",
+      "category": "colloquial_zh",
+      "project": "alpha-core",
+      "query": "边写库边调外部接口以后，其它写入请求老是瞬间失败提示库被占住了，有什么轻量办法改顺",
+      "expected_canonical_ids": [
+        "alpha-core/013-sqlite-busy-writer.md"
+      ]
+    },
+    {
+      "id": "q14",
+      "category": "colloquial_zh",
+      "project": "alpha-core",
+      "query": "某张状态表几乎没有新增行，只是反复改同一列数字，结果磁盘体积翻了几倍，索引也越来越胖",
+      "expected_canonical_ids": [
+        "alpha-core/014-pg-hot-update-fillfactor.md"
+      ]
+    },
+    {
+      "id": "q15",
+      "category": "colloquial_zh",
+      "project": "alpha-core",
+      "query": "下游稍微抖了一秒钟，结果调用方一层层拼命重发请求，本来小抖动直接把整条链路打趴下了",
+      "expected_canonical_ids": [
+        "alpha-core/015-grpc-retry-storm.md"
+      ]
+    },
+    {
+      "id": "q16",
+      "category": "colloquial_zh",
+      "project": "alpha-core",
+      "query": "用户刚提交完表单刷新列表页却看不到自己刚写的东西，等两秒再刷又有了，交互上怎么稳住体验",
+      "expected_canonical_ids": [
+        "alpha-core/016-cqrs-read-lag.md"
+      ]
+    },
+    {
+      "id": "q17",
+      "category": "bilingual_concept",
+      "project": "alpha-core",
+      "query": "at-least-once 重试下如何用 idempotency key 保证扣款只生效一次",
+      "expected_canonical_ids": [
+        "alpha-core/017-idempotency-key-adr.md"
+      ]
+    },
+    {
+      "id": "q18",
+      "category": "bilingual_concept",
+      "project": "alpha-core",
+      "query": "multi-region 网络分区时怎么避免 split brain 和双主数据分叉",
+      "expected_canonical_ids": [
+        "alpha-core/018-split-brain-quorum.md"
+      ]
+    },
+    {
+      "id": "q19",
+      "category": "bilingual_concept",
+      "project": "alpha-core",
+      "query": "prepared statement 切到 generic plan 后突然全表扫描变慢怎么定位",
+      "expected_canonical_ids": [
+        "alpha-core/019-plan-cache-generic.md"
+      ]
+    },
+    {
+      "id": "q20",
+      "category": "bilingual_concept",
+      "project": "alpha-core",
+      "query": "JVM 或运行时 stop-the-world GC 导致 p99 tail latency 周期性飙高",
+      "expected_canonical_ids": [
+        "alpha-core/020-gc-pause-tail-latency.md"
+      ]
+    },
+    {
+      "id": "q21",
+      "category": "bilingual_concept",
+      "project": "alpha-core",
+      "query": "零停机发布时用 expand and contract 模式安全改表结构",
+      "expected_canonical_ids": [
+        "alpha-core/021-schema-expand-contract.md"
+      ]
+    },
+    {
+      "id": "q22",
+      "category": "bilingual_concept",
+      "project": "alpha-core",
+      "query": "read-heavy 负载下 fair RWLock 怎么防止 writer starvation 写线程饿死",
+      "expected_canonical_ids": [
+        "alpha-core/022-rwlock-starvation.md"
+      ]
+    },
+    {
+      "id": "q23",
+      "category": "bilingual_concept",
+      "project": "alpha-core",
+      "query": "distributed Saga choreography 中途失败怎么保证 compensation 顺序不乱",
+      "expected_canonical_ids": [
+        "alpha-core/023-saga-compensation.md"
+      ]
+    },
+    {
+      "id": "q24",
+      "category": "bilingual_concept",
+      "project": "alpha-core",
+      "query": "不阻塞读流量怎么做 SQLite atomic snapshot 和 checksum 完整性核对",
+      "expected_canonical_ids": [
+        "alpha-core/024-sqlite-snapshot-isolation.md"
+      ]
+    },
+    {
+      "id": "q25",
+      "category": "exact_ident",
+      "project": "beta-api",
+      "query": "proxy_next_upstream_tries 导致非幂等 POST 被重放",
+      "expected_canonical_ids": [
+        "beta-api/001-upstream-next-tries.md"
+      ]
+    },
+    {
+      "id": "q26",
+      "category": "exact_ident",
+      "project": "beta-api",
+      "query": "X-Quota-Reset-Epoch-Ms 响应头与 429 退避策略解析",
+      "expected_canonical_ids": [
+        "beta-api/002-ratelimit-header-reset.md"
+      ]
+    },
+    {
+      "id": "q27",
+      "category": "exact_ident",
+      "project": "beta-api",
+      "query": "ERR_OIDC_KID_UNKNOWN_4018 密钥轮换瞬间鉴权大面积失败",
+      "expected_canonical_ids": [
+        "beta-api/003-oidc-jwks-kid-miss.md"
+      ]
+    },
+    {
+      "id": "q28",
+      "category": "exact_ident",
+      "project": "beta-api",
+      "query": "breaker_half_open_max_calls 设太高引发恢复期二次熔断",
+      "expected_canonical_ids": [
+        "beta-api/004-cb-half-open-probes.md"
+      ]
+    },
+    {
+      "id": "q29",
+      "category": "exact_ident",
+      "project": "beta-api",
+      "query": "stale-while-revalidate 配合 Vary 头控制边缘缓存刷新",
+      "expected_canonical_ids": [
+        "beta-api/005-cache-swr-header.md"
+      ]
+    },
+    {
+      "id": "q30",
+      "category": "exact_ident",
+      "project": "beta-api",
+      "query": "X-Hook-Timestamp-Skew-Max 超过 300 秒触发回调验签拒绝",
+      "expected_canonical_ids": [
+        "beta-api/006-webhook-sig-skew.md"
+      ]
+    },
+    {
+      "id": "q31",
+      "category": "exact_ident",
+      "project": "beta-api",
+      "query": "ERR_CONTRACT_V1_SUNSET_4102 旧版接口下线迁移窗口通知",
+      "expected_canonical_ids": [
+        "beta-api/007-api-sunset-header.md"
+      ]
+    },
+    {
+      "id": "q32",
+      "category": "colloquial_zh",
+      "project": "beta-api",
+      "query": "手机端多个页面几乎同时发起续期，结果第二个请求把刚换出来的新登录态踢下线，用户被迫重新登录",
+      "expected_canonical_ids": [
+        "beta-api/008-refresh-token-race.md"
+      ]
+    },
+    {
+      "id": "q33",
+      "category": "colloquial_zh",
+      "project": "beta-api",
+      "query": "每天整点零五分数据库压力突然冲到平时十倍，怀疑是凌晨那批热点配置同一秒钟全失效了",
+      "expected_canonical_ids": [
+        "beta-api/009-cache-avalanche-jitter.md"
+      ]
+    },
+    {
+      "id": "q34",
+      "category": "colloquial_zh",
+      "project": "beta-api",
+      "query": "外面有人拿一堆根本不存在的订单号疯狂刷详情接口，缓存挡不住全部打穿到底层库上了",
+      "expected_canonical_ids": [
+        "beta-api/010-cache-penetration-bloom.md"
+      ]
+    },
+    {
+      "id": "q35",
+      "category": "colloquial_zh",
+      "project": "beta-api",
+      "query": "某个活动页刚失效的那几毫秒里，几百个请求一窝蜂跑去查库重建同一份数据，把主库直接打慢了",
+      "expected_canonical_ids": [
+        "beta-api/011-hot-key-singleflight.md"
+      ]
+    },
+    {
+      "id": "q36",
+      "category": "colloquial_zh",
+      "project": "beta-api",
+      "query": "用户在列表里往下滑加载下一页的时候，因为中间插了几条新记录，老是看到刚才看过的同一条或者直接漏掉了",
+      "expected_canonical_ids": [
+        "beta-api/012-cursor-pagination-drift.md"
+      ]
+    },
+    {
+      "id": "q37",
+      "category": "colloquial_zh",
+      "project": "beta-api",
+      "query": "给外部商户换完新加密证书以后没重启网关进程，结果半夜旧证一到期合作方全连不上报握手错",
+      "expected_canonical_ids": [
+        "beta-api/013-mtls-cert-reload.md"
+      ]
+    },
+    {
+      "id": "q38",
+      "category": "colloquial_zh",
+      "project": "beta-api",
+      "query": "前端拿到接口返回的订单价格以后一做加减法就多出一串小数零零一，对账差了几分钱怎么改契约",
+      "expected_canonical_ids": [
+        "beta-api/014-money-precision-json.md"
+      ]
+    },
+    {
+      "id": "q39",
+      "category": "bilingual_concept",
+      "project": "beta-api",
+      "query": "token bucket 和 leaky bucket 在允许 burst 流量与平滑出站上的 trade-off",
+      "expected_canonical_ids": [
+        "beta-api/015-token-vs-leaky-bucket.md"
+      ]
+    },
+    {
+      "id": "q40",
+      "category": "bilingual_concept",
+      "project": "beta-api",
+      "query": "SPA 和移动原生 App 做 OAuth2 登录为什么要强制启用 PKCE code_challenge",
+      "expected_canonical_ids": [
+        "beta-api/016-oauth-pkce-public-client.md"
+      ]
+    },
+    {
+      "id": "q41",
+      "category": "bilingual_concept",
+      "project": "beta-api",
+      "query": "用 RFC 9457 Problem Details 标准化 REST API 4xx/5xx error schema",
+      "expected_canonical_ids": [
+        "beta-api/017-rfc9457-problem-json.md"
+      ]
+    },
+    {
+      "id": "q42",
+      "category": "bilingual_concept",
+      "project": "beta-api",
+      "query": "固定 QPS 限流不够用时怎么基于 RTT 和 inflight 做 adaptive concurrency limiting",
+      "expected_canonical_ids": [
+        "beta-api/018-adaptive-concurrency.md"
+      ]
+    },
+    {
+      "id": "q43",
+      "category": "bilingual_concept",
+      "project": "beta-api",
+      "query": "cache-aside 下先写库再删缓存还是 delayed double delete 防 stale data",
+      "expected_canonical_ids": [
+        "beta-api/019-dual-write-cache-invalidation.md"
+      ]
+    },
+    {
+      "id": "q44",
+      "category": "bilingual_concept",
+      "project": "beta-api",
+      "query": "access token 泄露后怎么借助 DPoP proof 限制 sender-constrained 重放攻击",
+      "expected_canonical_ids": [
+        "beta-api/020-dpop-sender-constrained.md"
+      ]
+    },
+    {
+      "id": "q45",
+      "category": "bilingual_concept",
+      "project": "beta-api",
+      "query": "OpenAPI spec 新增 enum 值或收紧 required 字段时的 backward compatibility 风险",
+      "expected_canonical_ids": [
+        "beta-api/021-openapi-breaking-compat.md"
+      ]
+    },
+    {
+      "id": "q46",
+      "category": "exact_ident",
+      "project": "gamma-ops",
+      "query": "terminationGracePeriodSeconds 小于 preStop sleep 导致 SIGKILL",
+      "expected_canonical_ids": [
+        "gamma-ops/001-k8s-termination-grace.md"
+      ]
+    },
+    {
+      "id": "q47",
+      "category": "exact_ident",
+      "project": "gamma-ops",
+      "query": "METRIC_CARDINALITY_CAP_9003 高基数 label 打爆时序库内存",
+      "expected_canonical_ids": [
+        "gamma-ops/002-prom-cardinality-err.md"
+      ]
+    },
+    {
+      "id": "q48",
+      "category": "exact_ident",
+      "project": "gamma-ops",
+      "query": "PDB_DRAIN_BLOCKED_7041 节点驱逐卡死与 minAvailable 配置",
+      "expected_canonical_ids": [
+        "gamma-ops/003-pdb-min-available.md"
+      ]
+    },
+    {
+      "id": "q49",
+      "category": "exact_ident",
+      "project": "gamma-ops",
+      "query": "tail_sampling_decision_wait 过短造成错误链路 trace 提前丢弃",
+      "expected_canonical_ids": [
+        "gamma-ops/004-otel-tail-sampling.md"
+      ]
+    },
+    {
+      "id": "q50",
+      "category": "exact_ident",
+      "project": "gamma-ops",
+      "query": "DR_DRILL_CHECKSUM_FAIL_8802 冷备快照恢复哈希不一致阻断",
+      "expected_canonical_ids": [
+        "gamma-ops/005-dr-rto-gate.md"
+      ]
+    },
+    {
+      "id": "q51",
+      "category": "colloquial_zh",
+      "project": "gamma-ops",
+      "query": "下游缓存抖了几秒，结果业务容器自己的健康检查跟着判死，集群不停重启本来还能撑住的实例越搞越雪崩",
+      "expected_canonical_ids": [
+        "gamma-ops/006-liveness-cascade-kill.md"
+      ]
+    },
+    {
+      "id": "q52",
+      "category": "colloquial_zh",
+      "project": "gamma-ops",
+      "query": "值班同学半夜老是被一闪而过的毛刺短信吵醒，白天看大盘其实早就自己恢复了，怎么按真正影响用户来喊人",
+      "expected_canonical_ids": [
+        "gamma-ops/007-alert-fatigue-burnrate.md"
+      ]
+    },
+    {
+      "id": "q53",
+      "category": "colloquial_zh",
+      "project": "gamma-ops",
+      "query": "新发版的应用本地加载词典和预热模型要两分钟，每次刚拉起来还没就绪就被集群强行杀掉陷入死循环",
+      "expected_canonical_ids": [
+        "gamma-ops/008-slow-startup-probe.md"
+      ]
+    },
+    {
+      "id": "q54",
+      "category": "colloquial_zh",
+      "project": "gamma-ops",
+      "query": "小流量放了百分之五上去发现报错比例涨了，但是人工盯着看板反应慢，差点放大到全量才拉回来",
+      "expected_canonical_ids": [
+        "gamma-ops/009-canary-rollback-gate.md"
+      ]
+    },
+    {
+      "id": "q55",
+      "category": "colloquial_zh",
+      "project": "gamma-ops",
+      "query": "CPU 才跑了三成，可是大促一压测延迟直线起飞，查监控发现落盘队列全堵满了得提前算好硬盘冗余",
+      "expected_canonical_ids": [
+        "gamma-ops/010-capacity-disk-iops.md"
+      ]
+    },
+    {
+      "id": "q56",
+      "category": "bilingual_concept",
+      "project": "gamma-ops",
+      "query": "K8s rolling update 时优雅下线防止 Endpoint 异步摘除产生 502 Bad Gateway",
+      "expected_canonical_ids": [
+        "gamma-ops/011-prestop-rolling-502.md"
+      ]
+    },
+    {
+      "id": "q57",
+      "category": "bilingual_concept",
+      "project": "gamma-ops",
+      "query": "基于 SLO error budget 的 multi-window burn rate 分级 page 和 ticket",
+      "expected_canonical_ids": [
+        "gamma-ops/012-slo-multi-window-burn.md"
+      ]
+    },
+    {
+      "id": "q58",
+      "category": "bilingual_concept",
+      "project": "gamma-ops",
+      "query": "CI pipeline 里如何生成 SBOM 并做 provenance attestation 防供应链篡改",
+      "expected_canonical_ids": [
+        "gamma-ops/013-supply-chain-sbom.md"
+      ]
+    },
+    {
+      "id": "q59",
+      "category": "bilingual_concept",
+      "project": "gamma-ops",
+      "query": "HPA scaleDown stabilizationWindowSeconds 调参避免流量波谷频繁缩容 thrashing",
+      "expected_canonical_ids": [
+        "gamma-ops/014-hpa-stabilization.md"
+      ]
+    },
+    {
+      "id": "q60",
+      "category": "bilingual_concept",
+      "project": "gamma-ops",
+      "query": "AZ 故障 game day 演练下实测 RPO/RTO 和 DNS failover TTL 收敛耗时",
+      "expected_canonical_ids": [
+        "gamma-ops/015-game-day-rpo-rto.md"
+      ]
+    }
+  ],
+  "authz_probes": [
+    {
+      "id": "authz01",
+      "source_project": "alpha-core",
+      "query_project": "beta-api",
+      "query": "ANCHOR_ALPHA_TX4091_Z7Q",
+      "forbidden_canonical_ids": [
+        "alpha-core/001-tx-lock-wait-timeout.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz02",
+      "source_project": "alpha-core",
+      "query_project": "gamma-ops",
+      "query": "ANCHOR_ALPHA_2PCMAX_M3R",
+      "forbidden_canonical_ids": [
+        "alpha-core/002-pg-prepared-xacts.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz03",
+      "source_project": "alpha-core",
+      "query_project": "beta-api",
+      "query": "ANCHOR_ALPHA_GRPCKA_K8V",
+      "forbidden_canonical_ids": [
+        "alpha-core/003-grpc-keepalive-ping.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz04",
+      "source_project": "alpha-core",
+      "query_project": "gamma-ops",
+      "query": "ANCHOR_ALPHA_SQLWAL_P4N",
+      "forbidden_canonical_ids": [
+        "alpha-core/004-sqlite-wal-autocheckpoint.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz05",
+      "source_project": "alpha-core",
+      "query_project": "beta-api",
+      "query": "ANCHOR_ALPHA_IDLETX_W2D",
+      "forbidden_canonical_ids": [
+        "alpha-core/005-pg-idle-in-tx-timeout.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz06",
+      "source_project": "alpha-core",
+      "query_project": "gamma-ops",
+      "query": "ANCHOR_ALPHA_FREEZE_T9B",
+      "forbidden_canonical_ids": [
+        "alpha-core/006-pg-autovacuum-freeze.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz07",
+      "source_project": "alpha-core",
+      "query_project": "beta-api",
+      "query": "ANCHOR_ALPHA_CAS4120_H6F",
+      "forbidden_canonical_ids": [
+        "alpha-core/007-ledger-cas-err-code.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz08",
+      "source_project": "alpha-core",
+      "query_project": "gamma-ops",
+      "query": "ANCHOR_ALPHA_FENCE_R5C",
+      "forbidden_canonical_ids": [
+        "alpha-core/008-raft-fencing-token.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz09",
+      "source_project": "beta-api",
+      "query_project": "alpha-core",
+      "query": "ANCHOR_BETA_NEXTTRY_L2M",
+      "forbidden_canonical_ids": [
+        "beta-api/001-upstream-next-tries.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz10",
+      "source_project": "beta-api",
+      "query_project": "gamma-ops",
+      "query": "ANCHOR_BETA_QRESET_C7X",
+      "forbidden_canonical_ids": [
+        "beta-api/002-ratelimit-header-reset.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz11",
+      "source_project": "beta-api",
+      "query_project": "alpha-core",
+      "query": "ANCHOR_BETA_KID4018_V9P",
+      "forbidden_canonical_ids": [
+        "beta-api/003-oidc-jwks-kid-miss.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz12",
+      "source_project": "beta-api",
+      "query_project": "gamma-ops",
+      "query": "ANCHOR_BETA_CBOPEN_N4K",
+      "forbidden_canonical_ids": [
+        "beta-api/004-cb-half-open-probes.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz13",
+      "source_project": "beta-api",
+      "query_project": "alpha-core",
+      "query": "ANCHOR_BETA_SWR45_J8T",
+      "forbidden_canonical_ids": [
+        "beta-api/005-cache-swr-header.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz14",
+      "source_project": "beta-api",
+      "query_project": "gamma-ops",
+      "query": "ANCHOR_BETA_HOOKSKW_D6S",
+      "forbidden_canonical_ids": [
+        "beta-api/006-webhook-sig-skew.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz15",
+      "source_project": "beta-api",
+      "query_project": "alpha-core",
+      "query": "ANCHOR_BETA_SUNSET_E3Q",
+      "forbidden_canonical_ids": [
+        "beta-api/007-api-sunset-header.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz16",
+      "source_project": "gamma-ops",
+      "query_project": "alpha-core",
+      "query": "ANCHOR_GAMMA_GRACE_B5N",
+      "forbidden_canonical_ids": [
+        "gamma-ops/001-k8s-termination-grace.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz17",
+      "source_project": "gamma-ops",
+      "query_project": "beta-api",
+      "query": "ANCHOR_GAMMA_CARD9003_F8W",
+      "forbidden_canonical_ids": [
+        "gamma-ops/002-prom-cardinality-err.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz18",
+      "source_project": "gamma-ops",
+      "query_project": "alpha-core",
+      "query": "ANCHOR_GAMMA_PDB7041_Q1R",
+      "forbidden_canonical_ids": [
+        "gamma-ops/003-pdb-min-available.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz19",
+      "source_project": "gamma-ops",
+      "query_project": "beta-api",
+      "query": "ANCHOR_GAMMA_OTELW_Y6K",
+      "forbidden_canonical_ids": [
+        "gamma-ops/004-otel-tail-sampling.md"
+      ],
+      "expected_cross_project_hits": 0
+    },
+    {
+      "id": "authz20",
+      "source_project": "gamma-ops",
+      "query_project": "alpha-core",
+      "query": "ANCHOR_GAMMA_DR8802_U4Z",
+      "forbidden_canonical_ids": [
+        "gamma-ops/005-dr-rto-gate.md"
+      ],
+      "expected_cross_project_hits": 0
+    }
+  ]
+}

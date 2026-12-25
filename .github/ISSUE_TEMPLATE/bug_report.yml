@@ -1,0 +1,28 @@
+name: Bug Report
+description: Report a reproducible bug in Subiculum
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Please use synthetic data only. Do not paste private notes, secrets, or real local paths.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Concise description of expected vs actual behavior.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "OS, Python version, commit/tag, single-node vs [sync]"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      render: shell
+    validations:
+      required: true

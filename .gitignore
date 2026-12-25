@@ -1,0 +1,41 @@
+# Runtime databases, WAL sidecars, snapshots and replication queues
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+snapshots/
+outbox.jsonl
+outbox.archive.jsonl
+*.archive.jsonl
+local_overlay.json
+current_replica.ptr
+processed_nonces.*
+sync_cursor.json
+
+# Local secrets, runtime configs and model weights
+config.toml
+config.json
+config.local.*
+hook-config.json
+.env
+.env.*
+*.key
+*.pem
+known_hosts
+model-cache/
+data/
+logs/
+output/
+
+# Python & benchmark artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+bench/work/
+bench/public-work/

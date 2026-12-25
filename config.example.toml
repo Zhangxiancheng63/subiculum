@@ -1,0 +1,36 @@
+# Subiculum Configuration Template (copy to config.local.toml and fill secrets via env or local file)
+role = "primary"                     # "primary" or "replica"
+deployment_mode = "production"
+device_id = "node-primary"
+device_secret = "${SUBICULUM_DEVICE_SECRET}"   # >= 24 chars high-entropy secret for non-loopback sync
+
+data_dir = "./data/primary"
+mcp_host = "127.0.0.1"               # Loopback only (enforced against DNS rebinding)
+mcp_port = 18765
+sync_host = "127.0.0.1"              # Or RFC 6598 Tailnet IPv4, e.g. 100.64.0.10
+sync_port = 18766
+require_hmac_nonce = true
+
+# Optional on replica nodes:
+# primary_sync_url = "http://100.64.0.10:18766"
+
+embedding_model = "BAAI/bge-small-zh-v1.5"
+embedding_dim = 512
+hook_timeout_ms = 150
+sync_interval_s = 0.4
+
+[projects.personal]
+boundary_tier = "personal"
+
+[projects.workspace-alpha]
+boundary_tier = "employer"
+
+[projects.client-acme]
+boundary_tier = "client"
+tenant_group = "acme"
+git_export_enabled = false
+auto_extract_enabled = false
+
+[peers.node-replica]
+device_secret = "${SUBICULUM_PEER_REPLICA_SECRET}"
+authorized_projects = ["personal", "workspace-alpha", "client-acme"]

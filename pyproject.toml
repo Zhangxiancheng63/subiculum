@@ -1,0 +1,73 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "subiculum"
+version = "0.1.0"
+description = "Local-first engineering memory for AI coding agents with SQLite, offline Outbox sync, explicit CAS conflict resolution, and hard project boundaries."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+authors = [{ name = "ZHANG XIANCHENG" }]
+keywords = ["mcp", "memory", "sqlite", "sqlite-vec", "fts5", "coding-agents", "offline-first", "hybrid-search"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Database",
+    "Topic :: Software Development :: Libraries",
+]
+
+dependencies = [
+    "PyYAML>=6.0",
+    "fastembed>=0.7.0",
+    "jieba>=0.42.1",
+    "numpy>=1.26.0",
+    "sqlite-vec>=0.1.6",
+]
+
+[project.urls]
+Homepage = "https://github.com/Zhangxiancheng63/subiculum"
+Repository = "https://github.com/Zhangxiancheng63/subiculum"
+Issues = "https://github.com/Zhangxiancheng63/subiculum/issues"
+Changelog = "https://github.com/Zhangxiancheng63/subiculum/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+sync = [
+    "httpx>=0.27.0",
+    "psutil>=6.0.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+
+[project.scripts]
+subiculum = "subiculum.cli.main:main"
+subiculum-context-hook = "subiculum.hooks.context_hook:main"
+
+[tool.setuptools.packages.find]
+include = ["subiculum*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"bench/run_benchmark.py" = ["E402"]
+"bench/run_public_benchmark.py" = ["E402"]
+"tests/test_hook_sandbox.py" = ["E402"]
+"tests/test_mcp_streamable_http.py" = ["E402"]
