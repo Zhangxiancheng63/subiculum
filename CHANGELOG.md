@@ -2,6 +2,25 @@
 
 All notable changes to Subiculum are documented in this file.
 
+## [0.1.1] - 2026-12-29 (Alpha Maintenance, Pre-PyPI)
+
+### Fixed
+- **Subset snapshot `tenant_group` & allowlist integrity**:
+  - `replication/server.py`: copy `projects.tenant_group` into freshly rebuilt subset snapshots so tenant group metadata stays intact on replicas.
+  - `replication/snapshot.py`: check `fts_en` in the empty-allowlist branch (zero authorized projects), require `chunks.atom_row_id == atoms.row_id`, and verify `fts_zh` / `fts_en` `atom_row_id` references against authorized `atoms(row_id, project_id)`.
+- **Conflict member status preservation**:
+  - `replication/conflicts.py` & `replication/sync_engine.py`: preserve `archived` / `superseded` branch statuses via internal `_origin_status` on conflict creation and restore the chosen branch's status on `choose_member` resolution without leaking `_origin_status` into persisted frontmatter.
+- **Overlay English stopword parity & FTS5 rowid deletes**:
+  - `retrieval/search.py`: filter `EN_STOPWORDS` (preserving code identifiers) in `_overlay_lexical_score()` to match `_query_fts_zh_with_tier()`, and resolve FTS `rowid` values before deleting from `fts_zh` / `fts_en` in `remove_atom_index()`.
+- **HTTP MCP parity with stdio MCP**:
+  - `mcp/server.py`: add JSON-RPC 2.0 batch request array handling (empty batch returns `-32600`, notification-only batch returns `202 Accepted`), enforce strict `id` type validation (rejecting booleans/objects/lists), and sanitize `ValueError` and unexpected exception messages returned to HTTP clients while logging details server-side.
+- **Windows startup script quoting**:
+  - `scripts/ops/windows/start-subiculum.ps1`: add `Format-WinArg` inside the generated runner script so `Start-Process -ArgumentList` quotes paths containing spaces, quotes, or trailing backslashes safely.
+
+### Changed
+- **CI modernization**: upgraded `actions/checkout` (`v4` → `v7`) and `actions/setup-python` (`v5` → `v7`) in `.github/workflows/ci.yml` to run natively on Node 24.
+- **Sync setup documentation**: added an explicit peer secret pairing matrix to `docs/SYNC_SETUP.md` clarifying per-peer uniqueness and primary/replica key matching.
+
 ## [0.1.0] - 2026-12-24 (Alpha, Pre-PyPI)
 
 ### Added

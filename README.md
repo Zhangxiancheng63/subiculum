@@ -2,7 +2,7 @@
 
 **Offline-first local engineering memory for AI coding agents** — SQLite (`FTS5` + int8 `sqlite-vec`), hard per-project isolation, optional single-primary / read-replica `Outbox-First` sync, read-your-own-writes overlay crash recovery, explicit multi-branch CAS conflict resolution, and authorized subset snapshot rebuilding.
 
-> **Status (`v0.1.0` Alpha, Pre-PyPI)**: Install from source today (see Quickstart below). Note: `subiculum.com` is an unrelated existing commercial product; package/repo naming may be refined before PyPI publication.
+> **Status (`v0.1.1` Alpha, Pre-PyPI)**: Install from source today (see Quickstart below). Note: `subiculum.com` is an unrelated existing commercial product; package/repo naming may be refined before PyPI publication.
 
 [中文文档 (README.zh-CN.md)](README.zh-CN.md) · [Agent Skill (SKILL.md)](SKILL.md) · [中文 Skill](SKILL.zh-CN.md) · [Install Guide](AGENT_INSTALL.md) · [Positioning & Comparison ADR](docs/adr/comparison-mem0-zep-memos.md) · [Optional Sync Guide](docs/SYNC_SETUP.md) · [Security Policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Apache-2.0](LICENSE)
 

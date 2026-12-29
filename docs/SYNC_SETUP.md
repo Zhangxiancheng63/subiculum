@@ -92,6 +92,17 @@ On the **replica** node, set `role = "replica"`, `device_id = "node-replica"`, `
 primary_sync_url = "http://100.64.0.10:18766"
 ```
 
+#### Secret Pairing Matrix (Avoid 401 HMAC Errors)
+
+| Node / Config Key | Env Var Example | Pairing Requirement |
+|---|---|---|
+| Primary `device_secret` | `SUBICULUM_DEVICE_SECRET` | Primary's own identity key; **must differ** from every peer secret |
+| Primary `[peers.node-replica].device_secret` | `SUBICULUM_PEER_REPLICA_SECRET` | Per-replica shared HMAC key (**unique** per peer, `>= 24` chars on Tailnet) |
+| Replica `node-replica` `device_secret` | `SUBICULUM_PEER_REPLICA_SECRET` | **Must match** the exact value under Primary `[peers.node-replica].device_secret` |
+| Replica `node-laptop` `device_secret` | `SUBICULUM_PEER_LAPTOP_SECRET` | Pair with Primary `[peers.node-laptop].device_secret`; never reuse `node-replica`'s key |
+
+`validate_config()` rejects duplicate secrets across the primary and its peers when `sync_host` is a non-loopback Tailnet address. Keep each node's secrets in its own local env file (`chmod 600` on Linux/macOS, user-restricted ACL on Windows).
+
 ### 2. Generate High-Entropy Secrets
 
 Generate at least 24+ characters (32 random bytes hex = 64 chars recommended) and export via environment variables or a `chmod 600` env file:

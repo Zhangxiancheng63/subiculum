@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "subiculum"
-version = "0.1.0"
+version = "0.1.1"
 description = "Local-first engineering memory for AI coding agents with SQLite, offline Outbox sync, explicit CAS conflict resolution, and hard project boundaries."
 readme = "README.md"
 license = "Apache-2.0"
