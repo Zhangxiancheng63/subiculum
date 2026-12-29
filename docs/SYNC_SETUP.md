@@ -2,16 +2,16 @@
 
 > **Single-machine users do not need this guide.** Default `subiculum` runs entirely locally with zero background daemons, zero open TCP ports, and zero network dependencies after the first embedding model download (or pass `--embedder fake` for offline smoke checks) via CLI or `subiculum mcp-stdio`.
 
-Install the optional sync extra only when you want multiple workstations or offline laptops to share one single-primary memory store over loopback or a private mesh VPN (such as Tailscale / WireGuard):
+Install the optional sync extra alongside `embed` (using `.[all]`) when you want multiple workstations or offline laptops to share one single-primary memory store over loopback or a private mesh VPN (such as Tailscale / WireGuard):
 
 ```bash
 # From cloned repository root (PyPI publishing is pending):
-uv tool install ".[sync]"
+uv tool install ".[all]"
 # or in a virtual environment:
-pip install ".[sync]"
+pip install ".[all]"
 ```
 
-This adds `httpx` (replica transport) and `psutil` (runtime telemetry) so `subiculum serve --role primary|replica` can run.
+This adds `fastembed` (semantic embeddings), `httpx` (replica transport), and `psutil` (runtime telemetry) so `subiculum serve --role primary|replica` can run. (Use `.[sync]` alone only if you explicitly configure `embedding_model = "fake"` for isolated smoke tests.)
 
 ---
 

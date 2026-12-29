@@ -7,15 +7,20 @@ description: Local-first engineering memory for AI coding agents built on SQLite
 
 Subiculum keeps deterministic storage, hybrid retrieval, project isolation, revision history, and conflict handling inside a local SQLite engine, while leaving client wiring, note conversion, and Git workflows to your coding agent.
 
-## 1. Install From Source (Alpha v0.1.0, Pre-PyPI)
+## 1. Install From Source (Alpha v0.2.0, Pre-PyPI)
 
 ```bash
 git clone https://github.com/Zhangxiancheng63/subiculum.git
 cd subiculum
+
+# Recommended: core CLI/MCP + local BGE semantic embeddings
+uv tool install ".[embed]"
+
+# Optional ultra-light core (no fastembed/onnxruntime; --embedder fake smoke checks only)
 uv tool install .
 
-# Optional multi-machine sync extra (httpx + psutil):
-uv tool install ".[sync]"
+# Optional multi-machine sync + embeddings (fastembed + httpx + psutil):
+uv tool install ".[all]"
 ```
 
 Run a zero-config health check (default DB path `~/.subiculum/subiculum.db`; Subiculum refuses paths inside `.claude`, `.codex`, or `.gemini`):

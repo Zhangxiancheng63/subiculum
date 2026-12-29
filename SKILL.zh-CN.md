@@ -7,15 +7,20 @@ description: Local-first engineering memory for AI coding agents (SQLite + offli
 
 Subiculum 把确定性存储、混合检索、项目隔离、修订历史与显式 CAS 冲突消解留在本地 SQLite 引擎内；客户端接线、格式转换与 Git 协作全部交给你的 Agent 按环境完成。
 
-## 1. 从源码安装（Alpha v0.1.0，尚未发布 PyPI）
+## 1. 从源码安装（Alpha v0.2.0，尚未发布 PyPI）
 
 ```bash
 git clone https://github.com/Zhangxiancheng63/subiculum.git
 cd subiculum
+
+# 推荐：单机 CLI/MCP + 本地 BGE 语义向量检索
+uv tool install ".[embed]"
+
+# 极简核心（不含 fastembed/onnxruntime，仅 --embedder fake 烟测）
 uv tool install .
 
-# 仅在需要多机主从同步（subiculum serve）时加装可选依赖：
-uv tool install ".[sync]"
+# 多机主从同步 + 语义检索（fastembed + httpx + psutil）：
+uv tool install ".[all]"
 ```
 
 安装后先做零配置体检（默认数据路径 `~/.subiculum/subiculum.db`，严禁放入 `.claude`、`.codex`、`.gemini`）：

@@ -2,7 +2,7 @@
 
 **面向 AI 编程助手的离线优先本地工程记忆库** —— 基于 SQLite（双通道 `FTS5` + int8 `sqlite-vec`），提供硬项目边界隔离、可选单主/只读副本 `Outbox-First` 离线同步、重启 `Overlay` 自动重建、多分支显式 `CAS` 冲突消解与授权子集快照重建。
 
-> **状态说明（`v0.1.1` Alpha，尚未发布 PyPI）**：当前请直接从源码安装。另外提示，`subiculum.com` 已是无关的现有商业记忆产品，正式发包前可按需调整仓库/包名。
+> **状态说明（`v0.2.0` Alpha，尚未发布 PyPI）**：当前请直接从源码安装。另外提示，`subiculum.com` 已是无关的现有商业记忆产品，正式发包前可按需调整仓库/包名。
 
 [English README](README.md) · [中文 Skill (SKILL.zh-CN.md)](SKILL.zh-CN.md) · [English Skill](SKILL.md) · [安装与备份指南](AGENT_INSTALL.md) · [定位与竞品 ADR](docs/adr/comparison-mem0-zep-memos.md) · [可选多机同步](docs/SYNC_SETUP.md) · [安全政策](SECURITY.md) · [贡献指南](CONTRIBUTING.md) · [Apache-2.0](LICENSE)
 
@@ -33,7 +33,15 @@ Subiculum 不是又一个"装完就跑的零依赖单机笔记本"，也不是�
 ```bash
 git clone https://github.com/Zhangxiancheng63/subiculum.git
 cd subiculum
-uv tool install .             # 或：pip install .
+
+# 推荐：单机 CLI/MCP + 本地 BGE 语义向量检索
+uv tool install ".[embed]"    # 或：pip install ".[embed]"
+
+# 极简核心（不含 fastembed/onnxruntime，仅 --embedder fake 烟测）
+uv tool install .
+
+# 全量（语义检索 + 多机主从同步）
+uv tool install ".[all]"
 
 # 1. 零配置体检
 subiculum doctor --json
@@ -131,6 +139,7 @@ subiculum backup --to ./subiculum-backup.db --json
 
 - **副本写保护**：`role = "replica"` 配置或副本库直接拒绝本地 `write`/`resolve`/`import`/`project add`/`bump-epoch` 与 `mcp-stdio`，必须经副本 HTTP 服务走 `Outbox-First` 队列。
 - **备份 vs 导出**：`subiculum export` 仅为单项目平面内容迁移（`lossless: false`，不含其他项目、修订历史、冲突集合与关系）；灾备与卸载前请务必使用 `subiculum backup --to <file.db>`（副本还需同步备份 `outbox.jsonl` 与 `local_overlay.json`）。
+- **按需安装可选依赖**：默认 `pip install .` 仅含 `PyYAML`、`jieba`、`numpy`、`sqlite-vec`；语义向量混合检索按需装 `.[embed]`（`fastembed`），多机主从同步按需装 `.[sync]`（`httpx`/`psutil`），一键全装用 `.[all]`。
 - **默认中文优先**：默认模型 `BAAI/bge-small-zh-v1.5`、`jieba` 与 `chunk_atom_text(max_chars=350)` 面向中文工程笔记调优；英文语料请显式传入 `BAAI/bge-small-en-v1.5` 与 `max_chars=1800`。
 - **提示词注入边界**：`SessionStart` Hook 的 `<subiculum-untrusted-memory>` 仅作边界标识与伪造闭合标签转义，不能单独替代消费端对敏感操作的确认门禁。
 

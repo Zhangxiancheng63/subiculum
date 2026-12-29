@@ -2,7 +2,7 @@
 
 **Offline-first local engineering memory for AI coding agents** — SQLite (`FTS5` + int8 `sqlite-vec`), hard per-project isolation, optional single-primary / read-replica `Outbox-First` sync, read-your-own-writes overlay crash recovery, explicit multi-branch CAS conflict resolution, and authorized subset snapshot rebuilding.
 
-> **Status (`v0.1.1` Alpha, Pre-PyPI)**: Install from source today (see Quickstart below). Note: `subiculum.com` is an unrelated existing commercial product; package/repo naming may be refined before PyPI publication.
+> **Status (`v0.2.0` Alpha, Pre-PyPI)**: Install from source today (see Quickstart below). Note: `subiculum.com` is an unrelated existing commercial product; package/repo naming may be refined before PyPI publication.
 
 [中文文档 (README.zh-CN.md)](README.zh-CN.md) · [Agent Skill (SKILL.md)](SKILL.md) · [中文 Skill](SKILL.zh-CN.md) · [Install Guide](AGENT_INSTALL.md) · [Positioning & Comparison ADR](docs/adr/comparison-mem0-zep-memos.md) · [Optional Sync Guide](docs/SYNC_SETUP.md) · [Security Policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Apache-2.0](LICENSE)
 
@@ -33,7 +33,15 @@ No Docker, no background daemon, no `config.toml`, and no open TCP ports require
 ```bash
 git clone https://github.com/Zhangxiancheng63/subiculum.git
 cd subiculum
-uv tool install .             # or: pip install .
+
+# Recommended: core CLI/MCP + local BGE semantic embeddings
+uv tool install ".[embed]"    # or: pip install ".[embed]"
+
+# Or ultra-light core (no fastembed/onnxruntime; use --embedder fake for smoke tests)
+uv tool install .
+
+# Or everything (semantic embeddings + multi-machine primary-replica sync)
+uv tool install ".[all]"
 
 # 1. Verify runtime health (no config file needed)
 subiculum doctor --json
@@ -143,7 +151,7 @@ Measured offline on **723 active notes / 10,286 chunks** across 8 isolated proje
 ## Known Limitations (Honest Alpha Disclosure)
 
 - **Chinese-first defaults**: Default model (`BAAI/bge-small-zh-v1.5`), `jieba` tokenizer, and `chunk_atom_text(max_chars=350)` are tuned for Chinese engineering notes (~50 English words per chunk). For English bulk corpora, pass `model=BAAI/bge-small-en-v1.5` and `max_chars=1800` as shown in `bench/run_public_benchmark.py`.
-- **Optional `FastEmbed` not yet split out**: Default install currently pulls `fastembed`, `onnxruntime`, `jieba`, `numpy`, and `sqlite-vec`.
+- **Optional extras for slim installs**: Core `pip install .` ships only `PyYAML`, `jieba`, `numpy`, and `sqlite-vec`. Install `.[embed]` for `fastembed` (`onnxruntime` + BGE hybrid semantic recall), `.[sync]` for multi-machine `httpx`/`psutil` replication, or `.[all]` for both.
 - **Flat export is not disaster recovery**: Always use `subiculum backup --to <file.db>` (plus `outbox.jsonl` / `local_overlay.json` on replicas) before uninstalling or upgrading.
 - **No multi-user auth**: Treat each database as belonging to one trusted operator across their own devices.
 - **Untrusted-memory escaping is defense-in-depth, not a silver bullet**: Agents consuming recalled notes must still require confirmation for sensitive actions.

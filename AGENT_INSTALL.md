@@ -9,27 +9,30 @@
 3. **Backup & Confirm Before Editing Client Configs**: Always create a backup copy and confirm with the user before adding MCP entries to existing client settings.
 4. **Zero Secrets in Memory or Git**: Never store passwords, API keys, tokens, cookies, private keys, or real `device_secret` values in notes or repositories.
 
-## 1. Install From Source (Alpha v0.1.0, Pre-PyPI)
+## 1. Install From Source (Alpha v0.2.0, Pre-PyPI)
 
 PyPI publishing is pending; install directly from this repository for now:
 
 ```bash
-# Recommended isolated CLI install with uv
+# Recommended isolated CLI install with BGE semantic embeddings
 git clone https://github.com/Zhangxiancheng63/subiculum.git
 cd subiculum
+uv tool install ".[embed]"
+
+# Or ultra-light core (no fastembed/onnxruntime; only PyYAML, jieba, numpy, sqlite-vec)
 uv tool install .
 
 # Or using a repository virtualenv
 python -m venv .venv
 # Linux/macOS: source .venv/bin/activate
 # Windows PowerShell: .\.venv\Scripts\Activate.ps1
-pip install -e "."
+pip install -e ".[embed]"
 ```
 
-Only add the optional sync extra when deploying multi-machine primary-replica sync:
+For multi-machine primary-replica sync (`subiculum serve`), install `.[all]` (includes both `embed` and `sync` extras):
 
 ```bash
-uv tool install ".[sync]"
+uv tool install ".[all]"
 ```
 
 ## 2. Verify with `subiculum doctor`
@@ -40,7 +43,7 @@ No `config.toml` is required for single-machine use:
 subiculum doctor --json
 ```
 
-Verify that `"ok": true` (missing `httpx`/`psutil` only sets `optional_sync_available` to `false` and does **not** fail single-machine checks). The first live `bge` search/write downloads `BAAI/bge-small-zh-v1.5` into the model cache; pass `--embedder fake` for quick offline pipeline smoke checks (never treat fake embeddings as real recall quality).
+Verify that `"ok": true` (missing optional `fastembed` or `httpx`/`psutil` only sets `optional_embed_available` / `optional_sync_available` to `false` and does **not** fail core single-machine checks). With `.[embed]` installed, the first live `bge` search/write downloads `BAAI/bge-small-zh-v1.5` into the model cache; pass `--embedder fake` for quick offline pipeline smoke checks (never treat fake embeddings as real recall quality).
 
 ## 3. Connect Your Coding Agent (Zero-Daemon)
 

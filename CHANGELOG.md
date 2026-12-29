@@ -2,6 +2,21 @@
 
 All notable changes to Subiculum are documented in this file.
 
+## [0.2.0] - 2026-12-29 (Alpha, Slim Core Packaging, Pre-PyPI)
+
+### Changed (Packaging)
+- **Split `fastembed` out of default dependencies**: core `pip install .` now requires only `PyYAML`, `jieba`, `numpy`, and `sqlite-vec` (dramatically reducing install size by keeping `fastembed`/`onnxruntime` out of the base wheel).
+- **Added optional extras**:
+  - `subiculum[embed]`: installs `fastembed>=0.7.0` for local BGE semantic hybrid recall and optional cross-encoder reranking.
+  - `subiculum[sync]`: unchanged (`httpx>=0.27.0`, `psutil>=6.0.0`).
+  - `subiculum[all]`: convenience extra combining `embed` and `sync`.
+- **`requirements.lock.txt`**: continues to pin the full `all` environment snapshot.
+- **CI matrix**: `verify` jobs now install `.[dev,all]`, while `package-smoke` installs the bare wheel with **zero optional extras** (`embed` and `sync` both absent) to verify `doctor`, actionable `ERR_EMBED_EXTRA_MISSING` guidance, and `--embedder fake` round-trips.
+
+### Added
+- `subiculum doctor` now reports `optional_embed_available`, `optional_embed_missing`, and `optional_embed_packages` without failing core single-machine checks when `fastembed` is absent.
+- `Embedder` raises structured `SubiculumError(code="ERR_EMBED_EXTRA_MISSING", http_status=503)` with clear install instructions (`pip install ".[embed]"`) when `fastembed` is not installed; `subiculum serve` checks for `fastembed` upfront (unless `embedding_model = "fake"`) before creating a database file.
+
 ## [0.1.1] - 2026-12-29 (Alpha Maintenance, Pre-PyPI)
 
 ### Fixed

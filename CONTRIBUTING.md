@@ -8,7 +8,7 @@ Thank you for helping improve Subiculum. This repository aims to stay reliable, 
 python -m venv .venv
 # Linux/macOS: source .venv/bin/activate
 # Windows PowerShell: .\.venv\Scripts\Activate.ps1
-pip install -e ".[dev,sync]"
+pip install -e ".[dev,all]"
 ```
 
 ## Before Opening a Pull Request
@@ -31,7 +31,7 @@ python scripts/security_gate.py --check-history
 
 - Python 3.12+ with full parameter and return type annotations on new public functions.
 - Name tests after the invariant or behavior they verify (avoid internal review-round labels).
-- Keep core single-node flows free of optional `subiculum[sync]` dependencies (`httpx`, `psutil`).
+- Keep core single-node flows free of optional `subiculum[embed]` (`fastembed`) and `subiculum[sync]` (`httpx`, `psutil`) dependencies.
 
 ## License
 

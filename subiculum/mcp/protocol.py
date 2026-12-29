@@ -12,7 +12,7 @@ from collections import OrderedDict
 from typing import Any
 
 MCP_PROTOCOL_VERSION = "2025-03-26"
-SERVER_INFO: dict[str, str] = {"name": "subiculum", "version": "0.1.1"}
+SERVER_INFO: dict[str, str] = {"name": "subiculum", "version": "0.2.0"}
 DEFAULT_SESSION_TTL_S = 7.0 * 24.0 * 3600.0
 
 JSONRPC_PARSE_ERROR = -32700
