@@ -194,9 +194,25 @@ def remove_atom_index(con: sqlite3.Connection, atom_row_id: int) -> None:
         ph = ",".join("?" for _ in cids)
         con.execute(f"DELETE FROM vec_chunks WHERE rowid IN ({ph})", cids)
         con.execute("DELETE FROM chunks WHERE atom_row_id = ?", (atom_row_id,))
-    con.execute("DELETE FROM fts_zh WHERE atom_row_id = ?", (atom_row_id,))
+    zh_rowids = [
+        (int(r[0]),)
+        for r in con.execute(
+            "SELECT rowid FROM fts_zh WHERE atom_row_id = ?",
+            (atom_row_id,),
+        ).fetchall()
+    ]
+    if zh_rowids:
+        con.executemany("DELETE FROM fts_zh WHERE rowid = ?", zh_rowids)
     if has_fts_en(con):
-        con.execute("DELETE FROM fts_en WHERE atom_row_id = ?", (atom_row_id,))
+        en_rowids = [
+            (int(r[0]),)
+            for r in con.execute(
+                "SELECT rowid FROM fts_en WHERE atom_row_id = ?",
+                (atom_row_id,),
+            ).fetchall()
+        ]
+        if en_rowids:
+            con.executemany("DELETE FROM fts_en WHERE rowid = ?", en_rowids)
 
 
 def _parse_frontmatter(frontmatter: dict[str, Any] | str | None) -> dict[str, Any]:
@@ -935,6 +951,11 @@ def _coalesce_project_overlays(
 def _overlay_lexical_score(query: str, title: str, body: str) -> tuple[float, bool]:
     """Token- and boundary-aware lexical scoring for overlay/legacy atoms (no substring/punctuation false exact)."""
     ident_terms, zh_terms, bigrams = extract_query_terms(query)
+    code_idents = extract_code_ident_terms(query)
+    code_ident_set = set(code_idents)
+    filtered_ident_terms = [t for t in ident_terms if (t in code_ident_set or t not in EN_STOPWORDS)]
+    if filtered_ident_terms:
+        ident_terms = filtered_ident_terms
     raw_cjk_runs = _extract_cjk_raw_runs(query)[:4]
     if not (ident_terms or zh_terms or bigrams):
         return 0.0, False
@@ -945,7 +966,6 @@ def _overlay_lexical_score(query: str, title: str, body: str) -> tuple[float, bo
     hay_grams = set(tokenize_cjk_bigrams(haystack_raw).split())
 
     hits = 0
-    code_idents = extract_code_ident_terms(query)
     strong_idents = [t for t in code_idents if _is_strong_ident(t)]
     matched_strong_idents = 0
     for t in ident_terms:

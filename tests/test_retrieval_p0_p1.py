@@ -2978,3 +2978,67 @@ def test_fts_en_porter_stopwords_isolation_and_legacy_fallback(tmp_path: Path) -
         assert fb_hits and fb_hits[0][0] == a_target.row_id
     finally:
         con.close()
+
+
+def test_overlay_lexical_score_filters_english_stopwords() -> None:
+    from subiculum.retrieval.search import _overlay_lexical_score
+
+    # Stopword-only overlap must not produce spurious lexical hits on mixed English queries
+    score_noise, exact_noise = _overlay_lexical_score(
+        "the sqlite wal checkpoint tuning",
+        "Notes about the weather",
+        "This is a summary of the day and nothing else.",
+    )
+    assert score_noise == 0.0
+    assert exact_noise is False
+
+    # Genuine technical term still scores accurately
+    score_hit, _ = _overlay_lexical_score(
+        "the sqlite wal checkpoint tuning",
+        "SQLite WAL tuning",
+        "Set synchronous=NORMAL for checkpoint performance.",
+    )
+    assert score_hit > 0.0
+
+    # Stopword-only query falls back to keeping raw terms (matching fts_zh behavior)
+    score_sw_only, _ = _overlay_lexical_score(
+        "is the of",
+        "This is the title",
+        "Summary of notes.",
+    )
+    assert score_sw_only > 0.0
+
+
+def test_remove_atom_index_deletes_all_matching_fts_rows_by_rowid(tmp_path: Path) -> None:
+    from subiculum.retrieval.search import remove_atom_index
+
+    con, p1, _p2, emb = _make_db(tmp_path)
+    try:
+        a = _insert_atom(
+            con,
+            p1,
+            "personal",
+            canonical_id="personal/fts-del.md",
+            title="WAL Checkpoint Cleanup",
+            body="Verify rowid-based deletion removes duplicate FTS5 entries cleanly.",
+        )
+        index_atom(con, a, emb)
+        # Inject duplicate stale rows for the same atom_row_id to confirm all matching rowids are removed
+        con.execute(
+            "INSERT INTO fts_zh(atom_row_id, project_id, title_tok, body_tok, cjk_grams) VALUES (?, ?, 'dup', 'dup', 'dup')",
+            (a.row_id, p1),
+        )
+        con.execute(
+            "INSERT INTO fts_en(atom_row_id, project_id, title_en, body_en) VALUES (?, ?, 'dup', 'dup')",
+            (a.row_id, p1),
+        )
+        con.commit()
+
+        remove_atom_index(con, a.row_id)
+        con.commit()
+
+        assert con.execute("SELECT COUNT(*) FROM fts_zh WHERE atom_row_id = ?", (a.row_id,)).fetchone()[0] == 0
+        assert con.execute("SELECT COUNT(*) FROM fts_en WHERE atom_row_id = ?", (a.row_id,)).fetchone()[0] == 0
+        assert con.execute("SELECT COUNT(*) FROM chunks WHERE atom_row_id = ?", (a.row_id,)).fetchone()[0] == 0
+    finally:
+        con.close()
