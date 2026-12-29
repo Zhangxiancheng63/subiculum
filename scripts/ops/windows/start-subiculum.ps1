@@ -93,8 +93,22 @@ $wrapperContent = @"
 `$env:HTTP_PROXY = ''
 `$env:HTTPS_PROXY = ''
 `$env:ALL_PROXY = ''
+function Format-WinArg([string]`$Value) {
+    if (`$Value -match '[\s"]') {
+        `$escaped = `$Value -replace '(\\*)"', '`$1`$1\"'
+        `$escaped = `$escaped -replace '(\\+)$', '`$1`$1'
+        return '"' + `$escaped + '"'
+    }
+    return `$Value
+}
+`$argList = @(
+    '-u', '-m', 'subiculum.cli.main', 'serve',
+    '--role', '$Role',
+    '--config', (Format-WinArg '$($cfgFull.Replace("'", "''"))'),
+    '--log-file', (Format-WinArg '$($rotLog.Replace("'", "''"))')
+)
 `$p = Start-Process -FilePath '$($pyFull.Replace("'", "''"))' ``
-    -ArgumentList @('-u', '-m', 'subiculum.cli.main', 'serve', '--role', '$Role', '--config', '$($cfgFull.Replace("'", "''"))', '--log-file', '$($rotLog.Replace("'", "''"))') ``
+    -ArgumentList `$argList ``
     -WorkingDirectory '$($repoFull.Replace("'", "''"))' ``
     -RedirectStandardOutput '$($stdoutLog.Replace("'", "''"))' ``
     -RedirectStandardError '$($stderrLog.Replace("'", "''"))' ``
