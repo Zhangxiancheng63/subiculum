@@ -959,6 +959,16 @@ def _cmd_serve(args: argparse.Namespace) -> int:
         db_path=_get_arg(args, "db"),
         enforce_db_match=True,
     )
+    if (
+        cfg.embedding_model.strip().lower() != "fake"
+        and importlib.util.find_spec("fastembed") is None
+    ):
+        print(
+            "Optional semantic embedding dependency missing (fastembed). "
+            'Install it from source with: pip install ".[embed]" (or ".[all]")',
+            file=sys.stderr,
+        )
+        return 2
     logger = _configure_rotating_log(getattr(args, "log_file", None))
     prio = get_os_priority_class()
     logger.info(

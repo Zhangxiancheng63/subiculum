@@ -9,7 +9,14 @@ from typing import Any, Protocol, Sequence, runtime_checkable
 
 import numpy as np
 
+from subiculum.errors import SubiculumError
 from subiculum.retrieval.tokenizer import tokenize_cjk_bigrams, tokenize_jieba_and_idents
+
+_EMBED_EXTRA_HINT = (
+    "Optional semantic embedding dependency 'fastembed' is not installed. "
+    'Install it with: pip install ".[embed]" (or "subiculum[all]"), '
+    "or pass --embedder fake / set SUBICULUM_EMBEDDER=fake for zero-download smoke checks."
+)
 
 
 BGE_ZH_QUERY_INSTRUCTION = "为这个句子生成表示以用于检索相关文章："
@@ -121,7 +128,14 @@ class Embedder:
         with self._cache_lock:
             cached = self._model_cache.get(key)
             if cached is None:
-                from fastembed import TextEmbedding
+                try:
+                    from fastembed import TextEmbedding
+                except ModuleNotFoundError as exc:
+                    raise SubiculumError(
+                        _EMBED_EXTRA_HINT,
+                        code="ERR_EMBED_EXTRA_MISSING",
+                        http_status=503,
+                    ) from exc
 
                 self.cache_dir.mkdir(parents=True, exist_ok=True)
                 cached = TextEmbedding(
@@ -147,7 +161,14 @@ class Embedder:
         with self._cache_lock:
             cached = self._reranker_cache.get(key)
             if cached is None:
-                from fastembed.rerank.cross_encoder import TextCrossEncoder
+                try:
+                    from fastembed.rerank.cross_encoder import TextCrossEncoder
+                except ModuleNotFoundError as exc:
+                    raise SubiculumError(
+                        _EMBED_EXTRA_HINT,
+                        code="ERR_EMBED_EXTRA_MISSING",
+                        http_status=503,
+                    ) from exc
 
                 self.cache_dir.mkdir(parents=True, exist_ok=True)
                 cached = TextCrossEncoder(

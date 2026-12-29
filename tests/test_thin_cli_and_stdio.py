@@ -351,6 +351,54 @@ class TestThinCliAndStdio(unittest.TestCase):
                 self.assertEqual(rc_serve, 2)
                 self.assertIn('pip install ".[sync]"', err_buf.getvalue())
 
+    def test_doctor_embedder_and_serve_when_optional_embed_dep_missing(self) -> None:
+        from subiculum.errors import SubiculumError
+        from subiculum.retrieval.embedder import Embedder
+
+        real_find_spec = importlib.util.find_spec
+        real_import = __import__
+
+        def _hide_embed_spec(name: str, package: str | None = None):
+            if name == "fastembed":
+                return None
+            return real_find_spec(name, package)
+
+        def _block_fastembed_import(name: str, globals=None, locals=None, fromlist=(), level=0):
+            if name == "fastembed" or name.startswith("fastembed."):
+                raise ModuleNotFoundError("No module named 'fastembed'", name="fastembed")
+            return real_import(name, globals, locals, fromlist, level)
+
+        with tempfile.TemporaryDirectory(prefix="subiculum-noembed-") as td:
+            db = Path(td) / "subiculum.db"
+            con = open_connection(db, load_vec=True)
+            init_database(con, "primary")
+            con.close()
+
+            with patch("importlib.util.find_spec", side_effect=_hide_embed_spec):
+                report = run_doctor(db_path=db)
+                self.assertTrue(report["ok"])
+                self.assertEqual(report["status"], "pass")
+                self.assertFalse(report["optional_embed_available"])
+                self.assertEqual(report["checks"]["dependencies"]["status"], "pass")
+                self.assertEqual(report["checks"]["dependencies"]["optional_embed_missing"], ["fastembed"])
+
+                err_buf = io.StringIO()
+                with contextlib.redirect_stderr(err_buf):
+                    rc_serve = cli_main(["serve", "--role", "primary", "--db", str(db)])
+                self.assertEqual(rc_serve, 2)
+                self.assertIn('pip install ".[embed]"', err_buf.getvalue())
+
+            emb = Embedder(cache_dir=Path(td) / "cache", warmup=False)
+            with patch("builtins.__import__", side_effect=_block_fastembed_import):
+                with self.assertRaises(SubiculumError) as ctx:
+                    emb.embed_query("hello")
+                self.assertEqual(ctx.exception.code, "ERR_EMBED_EXTRA_MISSING")
+                self.assertIn(".[embed]", str(ctx.exception))
+
+            # Fake embedder continues working with zero fastembed dependency
+            fake_emb = Embedder(model_name="fake", cache_dir=Path(td) / "cache", warmup=True)
+            self.assertEqual(len(fake_emb.embed_query("hello")), 512)
+
     def test_import_export_idempotency_sanitization_and_traversal_guards(self) -> None:
         with tempfile.TemporaryDirectory(prefix="subiculum-io-") as td:
             root = Path(td)

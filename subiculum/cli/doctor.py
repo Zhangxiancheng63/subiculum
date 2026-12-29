@@ -23,9 +23,12 @@ from subiculum.storage.db import open_connection
 _CORE_DEPS: tuple[tuple[str, str], ...] = (
     ("sqlite_vec", "sqlite-vec"),
     ("jieba", "jieba"),
-    ("fastembed", "fastembed"),
     ("numpy", "numpy"),
     ("yaml", "PyYAML"),
+)
+
+_OPTIONAL_EMBED_DEPS: tuple[tuple[str, str], ...] = (
+    ("fastembed", "fastembed"),
 )
 
 _OPTIONAL_SYNC_DEPS: tuple[tuple[str, str], ...] = (
@@ -79,6 +82,8 @@ def _probe_package_list(specs: tuple[tuple[str, str], ...]) -> tuple[dict[str, d
 
 def _check_dependencies() -> dict[str, Any]:
     packages, missing = _probe_package_list(_CORE_DEPS)
+    embed_packages, embed_missing = _probe_package_list(_OPTIONAL_EMBED_DEPS)
+    optional_embed_available = len(embed_missing) == 0
     sync_packages, sync_missing = _probe_package_list(_OPTIONAL_SYNC_DEPS)
     optional_sync_available = len(sync_missing) == 0
 
@@ -101,7 +106,7 @@ def _check_dependencies() -> dict[str, Any]:
         finally:
             con.close()
 
-    # Missing optional sync deps (httpx/psutil) never fail doctor.
+    # Missing optional embed/sync extras never fail core single-machine doctor checks.
     status = "pass" if (not missing and sqlite_vec_runtime_ok) else "fail"
     return {
         "status": status,
@@ -109,9 +114,12 @@ def _check_dependencies() -> dict[str, Any]:
         "sqlite_vec_runtime_ok": sqlite_vec_runtime_ok,
         "sqlite_vec_version": sqlite_vec_version,
         "sqlite_vec_error": sqlite_vec_error,
+        "optional_embed_available": optional_embed_available,
+        "optional_embed_missing": embed_missing,
         "optional_sync_available": optional_sync_available,
         "optional_sync_missing": sync_missing,
         "packages": packages,
+        "optional_embed_packages": embed_packages,
         "optional_sync_packages": sync_packages,
     }
 
@@ -455,6 +463,7 @@ def run_doctor(
         "ok": overall != "fail",
         "status": overall,
         "version": __version__,
+        "optional_embed_available": deps_check["optional_embed_available"],
         "optional_sync_available": deps_check["optional_sync_available"],
         "checks": checks,
         "recommendations": recommendations,
@@ -478,7 +487,7 @@ def format_doctor_report(report: dict[str, Any], *, as_json: bool = False) -> st
     lines = [
         f"Subiculum Doctor v{report['version']} (overall={report['status'].upper()})",
         f"  [python]       {checks['python']['status'].upper()} ({checks['python']['version']}, required {checks['python']['required']})",
-        f"  [dependencies] {deps['status'].upper()} (sqlite_vec={deps['sqlite_vec_version']}, missing={len(deps['missing'])}, optional_sync_available={deps['optional_sync_available']})",
+        f"  [dependencies] {deps['status'].upper()} (sqlite_vec={deps['sqlite_vec_version']}, missing={len(deps['missing'])}, optional_embed_available={deps['optional_embed_available']}, optional_sync_available={deps['optional_sync_available']})",
         f"  [config]       {checks['config']['status'].upper()} ({checks['config'].get('config_path') or 'zero-config'})",
         f"  [ports]        {ports['status'].upper()} ({ports_detail})",
         f"  [database]     {checks['database']['status'].upper()} (db_ok={checks['database'].get('db_ok')})",
