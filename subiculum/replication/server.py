@@ -422,7 +422,7 @@ def _build_snapshot_file(
                     con,
                     dst_con,
                     "projects",
-                    ("id", "name", "boundary_tier", "git_export_enabled", "auto_extract_enabled", "created_at"),
+                    ("id", "name", "boundary_tier", "tenant_group", "git_export_enabled", "auto_extract_enabled", "created_at"),
                     f"WHERE id IN ({ph})",
                     authorized_pids,
                 )

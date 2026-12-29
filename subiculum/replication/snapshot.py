@@ -424,13 +424,13 @@ def _verify_replica_allowlist(
         ("sync_log", "project_id"),
     )
     leaked_tables: list[str] = []
+    has_fts_en = (
+        con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fts_en'").fetchone()
+        is not None
+    )
+    check_tables = (*pid_tables, ("fts_en", "project_id")) if has_fts_en else pid_tables
     if allowed_ids:
         ph_ok = ",".join("?" for _ in allowed_ids)
-        has_fts_en = (
-            con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fts_en'").fetchone()
-            is not None
-        )
-        check_tables = (*pid_tables, ("fts_en", "project_id")) if has_fts_en else pid_tables
         for tbl, col in check_tables:
             cnt = con.execute(
                 f"SELECT COUNT(*) FROM {tbl} WHERE {col} IS NULL OR {col} NOT IN ({ph_ok})",
@@ -452,17 +452,36 @@ def _verify_replica_allowlist(
             if po_cnt:
                 leaked_tables.append(f"processed_ops.project_id={po_cnt}")
 
-        # Reference integrity: every chunk must belong to an authorized atom in the SAME project
+        # Reference integrity: every chunk must belong to an authorized atom (matching id, row_id, and project_id)
         orphan_chunks = con.execute(
             f"""
             SELECT COUNT(*) FROM chunks c
-            LEFT JOIN atoms a ON a.id = c.atom_id AND a.project_id = c.project_id
+            LEFT JOIN atoms a
+              ON a.id = c.atom_id
+             AND a.row_id = c.atom_row_id
+             AND a.project_id = c.project_id
             WHERE a.id IS NULL OR c.project_id NOT IN ({ph_ok})
             """,
             allowed_ids,
         ).fetchone()[0]
         if orphan_chunks:
             leaked_tables.append(f"chunks.orphan_or_cross_project={orphan_chunks}")
+
+        # Reference integrity: FTS entries must point to authorized atoms matching (row_id, project_id)
+        fts_tables = ("fts_zh", "fts_en") if has_fts_en else ("fts_zh",)
+        for fts_tbl in fts_tables:
+            bad_fts = con.execute(
+                f"""
+                SELECT COUNT(*) FROM {fts_tbl} f
+                LEFT JOIN atoms a
+                  ON a.row_id = f.atom_row_id
+                 AND a.project_id = f.project_id
+                WHERE a.row_id IS NULL OR f.project_id NOT IN ({ph_ok})
+                """,
+                allowed_ids,
+            ).fetchone()[0]
+            if bad_fts:
+                leaked_tables.append(f"{fts_tbl}.orphan_or_cross_project={bad_fts}")
 
         if check_vec:
             bad_vec = con.execute(
@@ -479,7 +498,7 @@ def _verify_replica_allowlist(
             if bad_vec:
                 leaked_tables.append(f"vec_chunks.unauth_or_orphan_or_mismatch={bad_vec}")
     else:
-        for tbl, col in pid_tables:
+        for tbl, col in check_tables:
             cnt = con.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
             if cnt:
                 leaked_tables.append(f"{tbl}.{col}={cnt}")

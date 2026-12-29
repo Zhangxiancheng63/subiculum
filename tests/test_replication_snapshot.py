@@ -610,6 +610,144 @@ class TestReplicationSnapshot(unittest.TestCase):
             srv.close()
             p_mgr.close()
 
+    def test_subset_snapshot_preserves_tenant_group(self) -> None:
+        from subiculum.config import ProjectConfig
+
+        projects_with_tg = {
+            "personal": ProjectConfig(name="personal", boundary_tier="personal"),
+            "client-acme": ProjectConfig(name="client-acme", boundary_tier="client", tenant_group="acme-group"),
+            "workspace-alpha": ProjectConfig(name="workspace-alpha", boundary_tier="employer"),
+        }
+        p_cfg = SubiculumConfig(
+            role="primary",
+            device_id="node-primary",
+            device_secret="secret-primary",
+            data_dir=self.root / "tg_primary",
+            db_path=self.root / "tg_primary" / "primary.db",
+            outbox_path=self.root / "tg_primary" / "outbox.jsonl",
+            overlay_path=self.root / "tg_primary" / "local_overlay.json",
+            replica_ptr_path=self.root / "tg_primary" / "current_replica.ptr",
+            snapshots_dir=self.root / "tg_primary" / "snapshots",
+            cache_dir=self.root / "cache",
+            mcp_port=19211,
+            sync_port=0,
+            projects=projects_with_tg,
+            authorized_projects=("personal", "client-acme", "workspace-alpha"),
+            peers={
+                "rep-client": DeviceAuthConfig(
+                    device_id="rep-client",
+                    device_secret="secret-client",
+                    authorized_projects=("client-acme",),
+                ),
+            },
+        )
+        p_mgr = PrimaryDatabaseManager(p_cfg)
+        with p_mgr.acquire_connection() as p_con:
+            apply_write_op_primary(
+                p_con,
+                self.embedder,
+                op_id="op-tg-1",
+                device_id="node-primary",
+                project_id=2,
+                op_type="upsert_atom",
+                base_epoch=1,
+                base_atom_rev=0,
+                payload={"atom_id": "tg-a1", "title": "Tenant Group Note", "body": "Shared group metadata"},
+            )
+        srv = start_sync_server(p_cfg, db_manager=p_mgr, embedder=self.embedder)
+        try:
+            r_cfg = _make_replica_cfg(
+                self.root,
+                "tg_rep_client",
+                "rep-client",
+                "secret-client",
+                primary_url=srv.url,
+                projects=("client-acme",),
+            )
+            c_client = SyncClient(r_cfg)
+            _, snap_bytes = c_client.pull_replay(1, 0, "", None, ["client-acme"], request_snapshot=True)
+            self.assertIsNotNone(snap_bytes)
+            snap_file = self.root / "tg_snap.db"
+            snap_file.write_bytes(snap_bytes)
+            import sqlite3
+
+            con = sqlite3.connect(str(snap_file))
+            try:
+                rows = con.execute("SELECT name, tenant_group FROM projects").fetchall()
+                self.assertEqual(rows, [("client-acme", "acme-group")])
+            finally:
+                con.close()
+        finally:
+            srv.close()
+            p_mgr.close()
+
+    def test_verify_replica_allowlist_blocks_empty_fts_en_and_row_id_mismatches(self) -> None:
+        from subiculum.replication.snapshot import _verify_replica_allowlist
+        from subiculum.storage.db import init_database, open_connection
+
+        # 1) Zero authorized projects MUST reject residual rows in fts_en
+        db_empty = self.root / "empty_authz.db"
+        con = open_connection(db_empty, read_only=False, load_vec=True)
+        try:
+            init_database(con, role="replica", projects_map=TEST_PROJECTS)
+            con.execute(
+                "INSERT INTO fts_en(atom_row_id, project_id, title_en, body_en) VALUES (99, 1, 'leak', 'secret')"
+            )
+            con.commit()
+            with self.assertRaises(BoundaryViolationError) as ctx:
+                _verify_replica_allowlist(con, set(), check_vec=False, context_label="test-empty")
+            self.assertIn("fts_en", str(ctx.exception))
+        finally:
+            con.close()
+
+        # 2) Non-empty allowlist MUST reject chunks.atom_row_id mismatch & orphan fts_zh / fts_en
+        db_ref = self.root / "ref_integrity.db"
+        con = open_connection(db_ref, read_only=False, load_vec=True)
+        try:
+            init_database(con, role="replica", projects_map=TEST_PROJECTS)
+            con.execute(
+                """
+                INSERT INTO atoms(
+                    id, project_id, canonical_id, title, norm_title, content_sha256,
+                    body, frontmatter_json, note_type, status, pinned, is_legacy,
+                    atom_rev, epoch, seq, source_kind, updated_at, created_at
+                ) VALUES
+                ('a-ok', 4, 'client-acme/ok.md', 'Ok', 'ok', 'sha1', 'Body ok', '{}', 'note', 'active', 0, 0, 1, 1, 1, 'subiculum', '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z'),
+                ('a-bad', 4, 'client-acme/bad.md', 'Bad', 'bad', 'sha2', 'Body bad', '{}', 'note', 'active', 0, 0, 1, 1, 2, 'subiculum', '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z')
+                """
+            )
+            ok_rid = con.execute("SELECT row_id FROM atoms WHERE id = 'a-ok'").fetchone()[0]
+            bad_rid = con.execute("SELECT row_id FROM atoms WHERE id = 'a-bad'").fetchone()[0]
+            con.execute(
+                "INSERT INTO chunks(atom_row_id, atom_id, project_id, atom_rev, model_version, chunk_idx, chunk_text) VALUES (?, 'a-ok', 4, 1, 'fake', 0, 'mismatch')",
+                (bad_rid,),
+            )
+            con.commit()
+            with self.assertRaises(BoundaryViolationError) as ctx_chunk:
+                _verify_replica_allowlist(con, {"client-acme"}, check_vec=False, context_label="test-chunk")
+            self.assertIn("chunks.orphan_or_cross_project", str(ctx_chunk.exception))
+
+            # Fix chunk, then inject orphan fts_zh and fts_en rows
+            con.execute("UPDATE chunks SET atom_row_id = ? WHERE atom_id = 'a-ok'", (ok_rid,))
+            con.execute(
+                "INSERT INTO fts_zh(atom_row_id, project_id, title_tok, body_tok, cjk_grams) VALUES (99999, 4, 'x', 'y', 'z')"
+            )
+            con.commit()
+            with self.assertRaises(BoundaryViolationError) as ctx_zh:
+                _verify_replica_allowlist(con, {"client-acme"}, check_vec=False, context_label="test-fts-zh")
+            self.assertIn("fts_zh.orphan_or_cross_project", str(ctx_zh.exception))
+
+            con.execute("DELETE FROM fts_zh WHERE atom_row_id = 99999")
+            con.execute(
+                "INSERT INTO fts_en(atom_row_id, project_id, title_en, body_en) VALUES (99999, 4, 'x', 'y')"
+            )
+            con.commit()
+            with self.assertRaises(BoundaryViolationError) as ctx_en:
+                _verify_replica_allowlist(con, {"client-acme"}, check_vec=False, context_label="test-fts-en")
+            self.assertIn("fts_en.orphan_or_cross_project", str(ctx_en.exception))
+        finally:
+            con.close()
+
 
 if __name__ == "__main__":
     unittest.main()
