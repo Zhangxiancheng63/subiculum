@@ -33,10 +33,10 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
-      - name: Install Subiculum with dev and sync extras
+      - name: Install Subiculum with dev, embed, and sync extras
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,sync]"
+          pip install -e ".[dev,all]"
 
       - name: Lint with Ruff
         run: ruff check subiculum tests bench scripts
@@ -73,7 +73,7 @@ jobs:
       - name: Scan distribution archives
         run: python scripts/security_gate.py --dist dist
 
-      - name: Clean venv install smoke test (no optional sync extra)
+      - name: Clean venv install smoke test (no optional embed/sync extras)
         run: |
           python -m venv /tmp/subiculum-clean
           /tmp/subiculum-clean/bin/pip install dist/*.whl
@@ -85,7 +85,9 @@ jobs:
               data = Path(td) / "data"
               bak = Path(td) / "bak.db"
               doc = json.loads(subprocess.check_output([exe, "--data-dir", str(data), "doctor", "--json"], text=True))
-              assert doc["ok"] is True, doc
+              assert doc["ok"] is True and doc["optional_embed_available"] is False and doc["optional_sync_available"] is False, doc
+              no_emb = subprocess.run([exe, "--data-dir", str(data), "write", "--project", "default", "--title", "NoEmbed", "--body", "Expect actionable hint", "--json"], text=True, capture_output=True)
+              assert no_emb.returncode != 0 and "ERR_EMBED_EXTRA_MISSING" in (no_emb.stdout + no_emb.stderr) and ".[embed]" in (no_emb.stdout + no_emb.stderr), (no_emb.returncode, no_emb.stdout, no_emb.stderr)
               wr = json.loads(subprocess.check_output([exe, "--data-dir", str(data), "--embedder", "fake", "write", "--project", "default", "--title", "Smoke", "--body", "Clean wheel install works", "--json"], text=True))
               assert wr["status"] == "applied", wr
               sr = json.loads(subprocess.check_output([exe, "--data-dir", str(data), "--embedder", "fake", "search", "--project", "default", "--query", "wheel install", "--json"], text=True))
