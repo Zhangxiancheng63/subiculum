@@ -893,7 +893,8 @@ def test_redteam_f6_f7_query_length_limits_and_business_error_not_swallowed(tmp_
         with opener.open(req, timeout=5) as resp:
             body = json.loads(resp.read().decode("utf-8"))
         assert "error" in body and body["error"]["code"] == -32603
-        assert "simulated upstream socket reset" in body["error"]["message"]
+        assert body["error"]["message"] == "Internal error (ConnectionResetError)"
+        assert "simulated upstream socket reset" not in body["error"]["message"]
     finally:
         handle.stop()
 

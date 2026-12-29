@@ -727,6 +727,60 @@ class TestMcpStreamableHttp(unittest.TestCase):
             after_del = self._call_tool(client, "memory_status", {}, session_id=live_sid)
             self.assertEqual(after_del.status_code, 404)
 
+    def test_http_jsonrpc_batch_id_validation_and_error_sanitization(self) -> None:
+        from unittest.mock import patch
+
+        with httpx.Client(timeout=5.0, trust_env=False) as client:
+            # Empty batch -> 400 Invalid Request
+            empty_b = client.post(f"{self.base_url}/mcp", json=[])
+            self.assertEqual(empty_b.status_code, 400)
+            self.assertEqual(empty_b.json()["error"]["code"], -32600)
+
+            # All-notification batch -> 202 Accepted with empty body
+            notif_b = client.post(
+                f"{self.base_url}/mcp",
+                json=[{"jsonrpc": "2.0", "method": "notifications/initialized"}],
+            )
+            self.assertEqual(notif_b.status_code, 202)
+            self.assertEqual(notif_b.content, b"")
+
+            # Mixed batch (initialize + notification + ping) returns array and Mcp-Session-Id
+            mixed = client.post(
+                f"{self.base_url}/mcp",
+                json=[
+                    {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+                    {"jsonrpc": "2.0", "method": "notifications/initialized"},
+                    {"jsonrpc": "2.0", "id": "p2", "method": "ping"},
+                    {"jsonrpc": "2.0", "id": True, "method": "ping"},
+                ],
+            )
+            self.assertEqual(mixed.status_code, 200)
+            self.assertIn("Mcp-Session-Id", mixed.headers)
+            items = mixed.json()
+            self.assertIsInstance(items, list)
+            self.assertEqual(len(items), 3)
+            self.assertEqual(items[0]["id"], 1)
+            self.assertEqual(items[1]["id"], "p2")
+            self.assertEqual(items[1]["result"], {})
+            self.assertEqual(items[2]["error"]["code"], -32600)
+
+            # ValueError & unexpected Exception must be sanitized (no raw secret/stack text leaked)
+            with patch.object(self.handle.dispatcher, "call_tool", side_effect=ValueError("secret-internal-path")):
+                v_resp = self._call_tool(client, "memory_status", {})
+            self.assertEqual(v_resp.status_code, 200)
+            is_err, v_payload = self._parse_tool_result(v_resp)
+            self.assertTrue(is_err)
+            self.assertEqual(v_payload["message"], "Invalid parameters")
+            self.assertNotIn("secret-internal-path", json.dumps(v_payload))
+
+            with patch.object(self.handle.dispatcher, "call_tool", side_effect=RuntimeError("db-secret-detail")):
+                r_resp = self._call_tool(client, "memory_status", {})
+            self.assertEqual(r_resp.status_code, 200)
+            rpc_err = r_resp.json()["error"]
+            self.assertEqual(rpc_err["code"], -32603)
+            self.assertEqual(rpc_err["message"], "Internal error (RuntimeError)")
+            self.assertNotIn("db-secret-detail", json.dumps(rpc_err))
+
 
 if __name__ == "__main__":
     unittest.main()

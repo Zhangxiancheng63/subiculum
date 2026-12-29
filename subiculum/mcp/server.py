@@ -427,7 +427,7 @@ def _make_handler(
         def _send_mcp_payload(
             self,
             status: int,
-            payload: dict[str, Any],
+            payload: dict[str, Any] | list[dict[str, Any]],
             extra_headers: dict[str, str] | None = None,
         ) -> None:
             if prefers_sse(self.headers.get("Accept")):
@@ -600,102 +600,181 @@ def _make_handler(
                 self._send_json(400, jsonrpc_error(None, JSONRPC_PARSE_ERROR, f"Parse error: {exc}"))
                 return
 
-            if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
-                self._send_json(400, jsonrpc_error(msg.get("id") if isinstance(msg, dict) else None, JSONRPC_INVALID_REQUEST, "Invalid JSON-RPC 2.0 request"))
-                return
-
             raw_sid = self.headers.get("Mcp-Session-Id")
             sid = raw_sid.strip() if raw_sid is not None else ""
             sid_opt: str | None = sid or None
-            method = msg["method"]
-            params = msg.get("params") or {}
 
-            # Notification (no "id" field) -> strictly HTTP 202 Accepted with empty body
-            if "id" not in msg:
+            def _is_valid_req_id(val: Any) -> bool:
+                return isinstance(val, str) or (isinstance(val, int) and not isinstance(val, bool))
+
+            def _dispatch_rpc_item(item: Any) -> tuple[dict[str, Any] | None, str | None, bool]:
+                """Return (response_or_none, created_session_id, unknown_session)."""
+                if not isinstance(item, dict) or item.get("jsonrpc") != "2.0" or not isinstance(item.get("method"), str):
+                    raw_id = item.get("id") if isinstance(item, dict) else None
+                    safe_id = raw_id if _is_valid_req_id(raw_id) else None
+                    return (
+                        jsonrpc_error(safe_id, JSONRPC_INVALID_REQUEST, "Invalid JSON-RPC 2.0 request"),
+                        None,
+                        False,
+                    )
+                method = item["method"]
+                params = item.get("params") or {}
+
+                # Notification (no "id" field) -> no JSON-RPC response body
+                if "id" not in item:
+                    if sid_opt is not None and not sessions.exists(sid_opt):
+                        return None, None, True
+                    return None, None, False
+
+                req_id = item["id"]
+                if not _is_valid_req_id(req_id):
+                    return (
+                        jsonrpc_error(None, JSONRPC_INVALID_REQUEST, "Invalid JSON-RPC 2.0 request id"),
+                        None,
+                        False,
+                    )
+
+                if method == "initialize":
+                    new_sid = sessions.create()
+                    return (
+                        jsonrpc_result(
+                            req_id,
+                            {
+                                "protocolVersion": MCP_PROTOCOL_VERSION,
+                                "capabilities": {"tools": {"listChanged": False}},
+                                "serverInfo": SERVER_INFO,
+                            },
+                        ),
+                        new_sid,
+                        False,
+                    )
+
+                # Validate session when provided; otherwise allow stateless execution for all MCP
+                # methods/tools (security boundary is enforced by loopback Host/Origin + AuthzGuard).
                 if sid_opt is not None and not sessions.exists(sid_opt):
-                    self._send_json(404, {"error": "Unknown Mcp-Session-Id"})
-                    return
-                self._send_empty(202)
-                return
+                    return None, None, True
 
-            req_id = msg["id"]
+                if method == "ping":
+                    return jsonrpc_result(req_id, {}), None, False
 
-            if method == "initialize":
-                new_sid = sessions.create()
-                self._send_mcp_payload(
-                    200,
-                    jsonrpc_result(
-                        req_id,
-                        {
-                            "protocolVersion": MCP_PROTOCOL_VERSION,
-                            "capabilities": {"tools": {"listChanged": False}},
-                            "serverInfo": SERVER_INFO,
-                        },
-                    ),
-                    extra_headers={"Mcp-Session-Id": new_sid},
+                if method == "tools/list":
+                    return jsonrpc_result(req_id, {"tools": TOOL_SCHEMAS}), None, False
+
+                if method == "tools/call":
+                    if not isinstance(params, dict) or not isinstance(params.get("name"), str):
+                        return (
+                            jsonrpc_error(req_id, JSONRPC_INVALID_PARAMS, "tools/call requires params.name"),
+                            None,
+                            False,
+                        )
+                    tool_name = params["name"]
+                    tool_args = params.get("arguments")
+                    if tool_args is not None and not isinstance(tool_args, dict):
+                        return (
+                            jsonrpc_error(req_id, JSONRPC_INVALID_PARAMS, "tools/call arguments must be an object"),
+                            None,
+                            False,
+                        )
+                    hook_client = normalize_hook_client(self.headers.get("X-Subiculum-Client"))
+                    hook_tok = CURRENT_HOOK_CLIENT.set(hook_client)
+                    try:
+                        out = dispatcher.call_tool(tool_name, tool_args)
+                        return jsonrpc_result(req_id, tool_success(out)), None, False
+                    except SubiculumError as exc:
+                        return (
+                            jsonrpc_result(
+                                req_id,
+                                tool_error(exc.code, str(exc), http_status=exc.http_status),
+                            ),
+                            None,
+                            False,
+                        )
+                    except ValueError as exc:
+                        _MCP_LOGGER.warning(
+                            format_kv_event("mcp_invalid_params", tool=tool_name, error=str(exc))
+                        )
+                        return (
+                            jsonrpc_result(
+                                req_id,
+                                tool_error("ERR_INVALID_PARAMS", "Invalid parameters", http_status=400),
+                            ),
+                            None,
+                            False,
+                        )
+                    except Exception as exc:
+                        _MCP_LOGGER.exception(
+                            format_kv_event("mcp_tool_internal_error", tool=tool_name, error_type=type(exc).__name__)
+                        )
+                        return (
+                            jsonrpc_error(
+                                req_id,
+                                JSONRPC_INTERNAL_ERROR,
+                                f"Internal error ({type(exc).__name__})",
+                            ),
+                            None,
+                            False,
+                        )
+                    finally:
+                        CURRENT_HOOK_CLIENT.reset(hook_tok)
+
+                return (
+                    jsonrpc_error(req_id, JSONRPC_METHOD_NOT_FOUND, f"Method not found: {method}"),
+                    None,
+                    False,
                 )
-                return
 
-            # Validate session when provided; otherwise allow stateless execution for all MCP
-            # methods/tools (security boundary is enforced by loopback Host/Origin + AuthzGuard).
-            if sid_opt is not None and not sessions.exists(sid_opt):
-                self._send_json(404, {"error": "Session not found"})
-                return
-
-            if method == "ping":
-                self._send_mcp_payload(200, jsonrpc_result(req_id, {}))
-                return
-
-            if method == "tools/list":
-                self._send_mcp_payload(200, jsonrpc_result(req_id, {"tools": TOOL_SCHEMAS}))
-                return
-
-            if method == "tools/call":
-                if not isinstance(params, dict) or not isinstance(params.get("name"), str):
-                    self._send_mcp_payload(
-                        200,
-                        jsonrpc_error(req_id, JSONRPC_INVALID_PARAMS, "tools/call requires params.name"),
+            if isinstance(msg, list):
+                if not msg:
+                    self._send_json(
+                        400,
+                        jsonrpc_error(None, JSONRPC_INVALID_REQUEST, "Empty JSON-RPC 2.0 batch"),
                     )
                     return
-                tool_name = params["name"]
-                tool_args = params.get("arguments")
-                if tool_args is not None and not isinstance(tool_args, dict):
-                    self._send_mcp_payload(
-                        200,
-                        jsonrpc_error(req_id, JSONRPC_INVALID_PARAMS, "tools/call arguments must be an object"),
-                    )
+                if sid_opt is not None and not sessions.exists(sid_opt):
+                    self._send_json(404, {"error": "Session not found"})
                     return
-                hook_client = normalize_hook_client(self.headers.get("X-Subiculum-Client"))
-                hook_tok = CURRENT_HOOK_CLIENT.set(hook_client)
+                batch_res: list[dict[str, Any]] = []
+                created_sid: str | None = None
+                for item in msg:
+                    item_resp, item_sid, unknown_sess = _dispatch_rpc_item(item)
+                    if unknown_sess:
+                        self._send_json(404, {"error": "Session not found"})
+                        return
+                    if item_sid is not None and created_sid is None:
+                        created_sid = item_sid
+                    if item_resp is not None:
+                        batch_res.append(item_resp)
+                if not batch_res:
+                    self._send_empty(202)
+                    return
+                extra_hdrs = {"Mcp-Session-Id": created_sid} if created_sid is not None else None
                 try:
-                    out = dispatcher.call_tool(tool_name, tool_args)
-                    payload_to_send = jsonrpc_result(req_id, tool_success(out))
-                except SubiculumError as exc:
-                    payload_to_send = jsonrpc_result(
-                        req_id,
-                        tool_error(exc.code, str(exc), http_status=exc.http_status),
-                    )
-                except ValueError as exc:
-                    payload_to_send = jsonrpc_result(
-                        req_id,
-                        tool_error("ERR_INVALID_PARAMS", str(exc), http_status=400),
-                    )
-                except Exception as exc:
-                    payload_to_send = jsonrpc_error(
-                        req_id, JSONRPC_INTERNAL_ERROR, f"Internal error: {exc}"
-                    )
-                finally:
-                    CURRENT_HOOK_CLIENT.reset(hook_tok)
-                try:
-                    self._send_mcp_payload(200, payload_to_send)
+                    self._send_mcp_payload(200, batch_res, extra_headers=extra_hdrs)
                 except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
                     return
                 return
 
-            self._send_mcp_payload(
-                200,
-                jsonrpc_error(req_id, JSONRPC_METHOD_NOT_FOUND, f"Method not found: {method}"),
-            )
+            if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
+                raw_id = msg.get("id") if isinstance(msg, dict) else None
+                safe_id = raw_id if _is_valid_req_id(raw_id) else None
+                self._send_json(
+                    400,
+                    jsonrpc_error(safe_id, JSONRPC_INVALID_REQUEST, "Invalid JSON-RPC 2.0 request"),
+                )
+                return
+
+            resp_payload, new_sid, unknown_sess = _dispatch_rpc_item(msg)
+            if unknown_sess:
+                self._send_json(404, {"error": "Session not found"})
+                return
+            if resp_payload is None:
+                self._send_empty(202)
+                return
+            extra_hdrs = {"Mcp-Session-Id": new_sid} if new_sid is not None else None
+            try:
+                self._send_mcp_payload(200, resp_payload, extra_headers=extra_hdrs)
+            except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+                return
 
     return SubiculumMcpHandler
 
