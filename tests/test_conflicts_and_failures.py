@@ -619,6 +619,112 @@ class TestConflictsAndFailures(unittest.TestCase):
         finally:
             con.close()
 
+    def test_conflict_preserves_archived_and_superseded_status_on_choose_member(self) -> None:
+        con = open_connection(self.root / "status_preserve.db", read_only=False, load_vec=True)
+        try:
+            init_database(con, role="primary", projects_map=TEST_PROJECTS)
+            # Create atom and transition to archived
+            c1 = apply_write_op_primary(
+                con,
+                self.embedder,
+                op_id="op-sp-create",
+                device_id="primary",
+                project_id=1,
+                op_type="upsert_atom",
+                base_epoch=1,
+                base_atom_rev=0,
+                payload={
+                    "atom_id": "atom-sp1",
+                    "canonical_id": "personal/sp1.md",
+                    "title": "Old Decision",
+                    "body": "Original archived decision",
+                    "status": "archived",
+                },
+            )
+            self.assertEqual(c1.atom_rev, 1)
+
+            # Concurrent stale edit claiming superseded status -> opens conflict storing both statuses
+            r_conf = apply_write_op_primary(
+                con,
+                self.embedder,
+                op_id="op-sp-inc",
+                device_id="dev-2",
+                project_id=1,
+                op_type="upsert_atom",
+                base_epoch=1,
+                base_atom_rev=0,
+                payload={
+                    "atom_id": "atom-sp1",
+                    "title": "Superseded Decision",
+                    "body": "Incoming superseded body",
+                    "status": "superseded",
+                },
+            )
+            self.assertEqual(r_conf.status, "conflicted")
+            csets = list_conflicts(con, 1)
+            self.assertEqual(len(csets), 1)
+            base_m = [m for m in csets[0].members if m.op_id == "op-sp-create"][0]
+            inc_m = [m for m in csets[0].members if m.op_id == "op-sp-inc"][0]
+            self.assertEqual(base_m.frontmatter.get("_origin_status"), "archived")
+            self.assertEqual(inc_m.frontmatter.get("_origin_status"), "superseded")
+
+            # Choosing baseline member MUST restore 'archived' and strip internal '_origin_status'
+            res_base = resolve_conflict(
+                con,
+                self.embedder,
+                project_id=1,
+                conflict_id=r_conf.conflict_id,
+                expected_conflict_version=1,
+                resolution_mode="choose_member",
+                op_id="op-sp-choose-base",
+                device_id="primary",
+                chosen_member_id=base_m.id,
+            )
+            self.assertEqual(res_base.status, "applied")
+            row = con.execute(
+                "SELECT status, frontmatter_json FROM atoms WHERE id = 'atom-sp1'"
+            ).fetchone()
+            self.assertEqual(row["status"], "archived")
+            self.assertNotIn("_origin_status", row["frontmatter_json"])
+
+            # Second conflict choosing incoming 'superseded' member restores 'superseded' cleanly
+            r_conf2 = apply_write_op_primary(
+                con,
+                self.embedder,
+                op_id="op-sp-inc2",
+                device_id="dev-3",
+                project_id=1,
+                op_type="upsert_atom",
+                base_epoch=1,
+                base_atom_rev=1,
+                payload={
+                    "atom_id": "atom-sp1",
+                    "title": "Superseded v2",
+                    "body": "Second incoming superseded body",
+                    "status": "superseded",
+                },
+            )
+            csets2 = list_conflicts(con, 1)
+            inc_m2 = [m for m in csets2[0].members if m.op_id == "op-sp-inc2"][0]
+            resolve_conflict(
+                con,
+                self.embedder,
+                project_id=1,
+                conflict_id=r_conf2.conflict_id,
+                expected_conflict_version=1,
+                resolution_mode="choose_member",
+                op_id="op-sp-choose-inc2",
+                device_id="primary",
+                chosen_member_id=inc_m2.id,
+            )
+            row2 = con.execute(
+                "SELECT status, frontmatter_json FROM atoms WHERE id = 'atom-sp1'"
+            ).fetchone()
+            self.assertEqual(row2["status"], "superseded")
+            self.assertNotIn("_origin_status", row2["frontmatter_json"])
+        finally:
+            con.close()
+
 
 if __name__ == "__main__":
     unittest.main()

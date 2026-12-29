@@ -274,18 +274,24 @@ def open_or_append_conflict(
     title: str,
     body: str,
     frontmatter: dict[str, Any],
+    incoming_status: str | None = None,
     now: str | None = None,
 ) -> dict[str, Any]:
     """Create or append to the single 'open' conflict set for atom_row inside caller's transaction.
 
     Enforces idx_cset_open_atom so at most one 'open' conflict_set exists per atom_id.
     Does not overwrite atom's title/body/atom_rev; marks atoms.status = 'conflicted'.
+    Preserves non-active ('archived'/'superseded') statuses on conflict members via '_origin_status'
+    so resolving with choose_member can restore the chosen branch's status instead of resetting to 'active'.
     """
     ts = now or utc_now_iso()
     atom_id = str(atom_row["id"])
     cur_rev = int(atom_row["atom_rev"])
     in_sha = compute_content_sha256(title, body)
-    in_fm_json = json.dumps(frontmatter, ensure_ascii=False, separators=(",", ":"))
+    inc_fm = dict(frontmatter)
+    if incoming_status in ("archived", "superseded") and "_origin_status" not in inc_fm:
+        inc_fm["_origin_status"] = incoming_status
+    in_fm_json = json.dumps(inc_fm, ensure_ascii=False, separators=(",", ":"))
 
     open_cset = con.execute(
         "SELECT * FROM conflict_sets WHERE atom_id = ? AND status = 'open'",
@@ -324,6 +330,17 @@ def open_or_append_conflict(
             else "primary"
         )
 
+        try:
+            baseline_fm = json.loads(atom_row["frontmatter_json"] or "{}")
+            if not isinstance(baseline_fm, dict):
+                baseline_fm = {}
+        except json.JSONDecodeError:
+            baseline_fm = {}
+        cur_status = str(atom_row["status"])
+        if cur_status in ("archived", "superseded") and "_origin_status" not in baseline_fm:
+            baseline_fm["_origin_status"] = cur_status
+        baseline_fm_json = json.dumps(baseline_fm, ensure_ascii=False, separators=(",", ":"))
+
         base_mem_id = f"cmem-{uuid.uuid4().hex}"
         con.execute(
             """
@@ -342,7 +359,7 @@ def open_or_append_conflict(
                 cur_rev,
                 str(atom_row["title"]),
                 str(atom_row["body"]),
-                str(atom_row["frontmatter_json"] or "{}"),
+                baseline_fm_json,
                 str(atom_row["content_sha256"]),
                 str(atom_row["updated_at"]),
             ),
@@ -631,6 +648,7 @@ def resolve_conflict_in_tx(
     else:
         raise ValueError(f"Unsupported resolution_mode: {resolution_mode!r}")
 
+    origin_status = final_fm.pop("_origin_status", None)
     is_delete_resolution = bool(
         final_fm.get("_op") == "delete_atom" or final_fm.get("_deleted_in_git")
     )
@@ -650,7 +668,10 @@ def resolve_conflict_in_tx(
             final_body,
             preserved_body=str(atom_row["body"]),
         )
-        final_status = "active"
+        if origin_status in ("archived", "superseded"):
+            final_status = str(origin_status)
+        else:
+            final_status = "active"
 
     ep_row = con.execute("SELECT epoch, current_seq FROM epoch_state WHERE id = 1").fetchone()
     if ep_row is None:

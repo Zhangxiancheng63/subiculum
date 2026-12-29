@@ -867,6 +867,7 @@ def _execute_primary_op(
             title=title,
             body=body,
             frontmatter=frontmatter,
+            incoming_status=status,
             now=now,
         )
         new_seq = cur_seq + 1
@@ -1607,6 +1608,7 @@ def apply_git_import_op(
                 title=str(existing["title"]) if is_deleted else title,
                 body="" if is_deleted else body,
                 frontmatter=member_fm,
+                incoming_status=None if is_deleted else status,
                 now=now,
             )
             con.execute(
