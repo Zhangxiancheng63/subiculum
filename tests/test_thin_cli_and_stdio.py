@@ -399,6 +399,16 @@ class TestThinCliAndStdio(unittest.TestCase):
             fake_emb = Embedder(model_name="fake", cache_dir=Path(td) / "cache", warmup=True)
             self.assertEqual(len(fake_emb.embed_query("hello")), 512)
 
+    def test_cli_version_flag(self) -> None:
+        from subiculum import __version__
+
+        out_buf = io.StringIO()
+        with contextlib.redirect_stdout(out_buf):
+            with self.assertRaises(SystemExit) as ctx:
+                cli_main(["--version"])
+        self.assertEqual(ctx.exception.code, 0)
+        self.assertEqual(out_buf.getvalue().strip(), f"subiculum {__version__}")
+
     def test_import_export_idempotency_sanitization_and_traversal_guards(self) -> None:
         with tempfile.TemporaryDirectory(prefix="subiculum-io-") as td:
             root = Path(td)

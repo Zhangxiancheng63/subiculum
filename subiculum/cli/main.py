@@ -17,6 +17,7 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Any, Sequence
 
+from subiculum import __version__
 from subiculum.cli.status import collect_status, format_status
 from subiculum.config import (
     VALID_BOUNDARY_TIERS,
@@ -1088,6 +1089,12 @@ def build_parser() -> argparse.ArgumentParser:
         prog="subiculum",
         description="Subiculum thin deterministic local-first memory CLI",
     )
+    parser.add_argument(
+        "-V",
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+    )
     parser.add_argument("--config", type=str, default=None, help="Optional config.toml / config.json path")
     parser.add_argument("--data-dir", type=str, default=None, help="Subiculum data dir (default: ~/.subiculum)")
     parser.add_argument("--db", type=str, default=None, help="SQLite DB path (default: <data-dir>/subiculum.db)")
@@ -1240,8 +1247,11 @@ def build_parser() -> argparse.ArgumentParser:
     _add_common_flags(p_bump)
     p_bump.set_defaults(func=_cmd_bump_epoch)
 
-    # serve (optional subiculum[sync])
-    p_serve = sub.add_parser("serve", help="Start optional HTTP MCP / Sync server (requires subiculum[sync])")
+    # serve (optional subiculum[all], or [sync] with embedding_model="fake")
+    p_serve = sub.add_parser(
+        "serve",
+        help='Start optional HTTP MCP / Sync server (requires subiculum[all], or [sync] with embedding_model="fake")',
+    )
     p_serve.add_argument("--role", choices=("primary", "replica"), required=True)
     p_serve.add_argument("--log-file", type=str, default=None, help="Optional rotating log file path (10MiB x 5)")
     _add_common_flags(p_serve)
