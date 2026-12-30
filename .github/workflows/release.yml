@@ -1,0 +1,85 @@
+name: Release Artifacts
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing version tag to build and attach artifacts to (e.g. v0.2.2)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-attach:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: "1"
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Validate release tag format
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.]+)?$ ]]; then
+            echo "Invalid release tag: $RELEASE_TAG" >&2
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Build wheel and sdist
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+
+      - name: Scan distribution archives
+        run: python scripts/security_gate.py --dist dist
+
+      - name: Smoke-test bare wheel (zero optional extras)
+        run: |
+          python -m venv /tmp/subiculum-release-smoke
+          /tmp/subiculum-release-smoke/bin/pip install dist/*.whl
+          /tmp/subiculum-release-smoke/bin/python - <<'PY'
+          import json, os, subprocess, tempfile
+          from pathlib import Path
+          exe = "/tmp/subiculum-release-smoke/bin/subiculum"
+          ver = subprocess.check_output([exe, "--version"], text=True).strip()
+          tag = os.environ["RELEASE_TAG"].lstrip("v")
+          assert ver == f"subiculum {tag}", (ver, tag)
+          with tempfile.TemporaryDirectory() as td:
+              data = Path(td) / "data"
+              doc = json.loads(subprocess.check_output([exe, "--data-dir", str(data), "doctor", "--json"], text=True))
+              assert doc["ok"] is True and doc["optional_embed_available"] is False and doc["optional_sync_available"] is False, doc
+              no_emb = subprocess.run([exe, "--data-dir", str(data), "write", "--project", "default", "--title", "NoEmbed", "--body", "Check hint", "--json"], text=True, capture_output=True)
+              assert no_emb.returncode != 0 and "ERR_EMBED_EXTRA_MISSING" in (no_emb.stdout + no_emb.stderr), (no_emb.returncode, no_emb.stdout, no_emb.stderr)
+              wr = json.loads(subprocess.check_output([exe, "--data-dir", str(data), "--embedder", "fake", "write", "--project", "default", "--title", "Smoke", "--body", "Release wheel works", "--json"], text=True))
+              assert wr["status"] == "applied", wr
+          PY
+
+      - name: Generate SHA-256 checksums
+        working-directory: dist
+        run: sha256sum *.whl *.tar.gz > SHA256SUMS.txt
+
+      - name: Upload artifacts to GitHub Release
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" dist/*.whl dist/*.tar.gz dist/SHA256SUMS.txt --clobber
+          else
+            gh release create "$RELEASE_TAG" dist/*.whl dist/*.tar.gz dist/SHA256SUMS.txt \
+              --title "Subiculum $RELEASE_TAG" \
+              --prerelease \
+              --generate-notes
+          fi
