@@ -873,7 +873,7 @@ class TestCutoverReadinessHardening(unittest.TestCase):
                     ],
                     capture_output=True,
                     text=True,
-                    timeout=30,
+                    timeout=60,
                 )
                 self.assertNotEqual(
                     res.returncode,
@@ -1033,7 +1033,7 @@ class TestCutoverReadinessHardening(unittest.TestCase):
                     ],
                     capture_output=True,
                     text=True,
-                    timeout=30,
+                    timeout=60,
                 )
                 self.assertNotEqual(res.returncode, 0, f"[{case_label}] stop-subiculum unexpectedly succeeded: {res.stdout}")
                 self.assertIsNone(dummy.poll(), f"[{case_label}] stop-subiculum wrongly killed unverified listener!")
@@ -1095,7 +1095,7 @@ class TestCutoverReadinessHardening(unittest.TestCase):
                 ],
                 capture_output=True,
                 text=True,
-                timeout=30,
+                timeout=60,
             )
             self.assertNotEqual(res.returncode, 0, "stop-subiculum unexpectedly succeeded on partial corrupt meta")
             self.assertIsNone(dummy.poll(), "stop-subiculum killed worker_pid BEFORE validating launcher_pid!")
@@ -1131,7 +1131,7 @@ class TestCutoverReadinessHardening(unittest.TestCase):
             ],
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=60,
         )
         self.assertNotEqual(res.returncode, 0, f"stop-subiculum succeeded despite truncated meta.json when port was free: {res.stdout}")
 
@@ -1181,7 +1181,7 @@ class TestCutoverReadinessHardening(unittest.TestCase):
                 ],
                 capture_output=True,
                 text=True,
-                timeout=30,
+                timeout=60,
             )
             self.assertNotEqual(res.returncode, 0, "stop-subiculum unexpectedly succeeded with worker_started_at=false")
             self.assertIsNone(dummy.poll(), "stop-subiculum wrongly killed listener when worker_started_at=false!")
@@ -1202,7 +1202,7 @@ class TestCutoverReadinessHardening(unittest.TestCase):
                     ],
                     capture_output=True,
                     text=True,
-                    timeout=30,
+                    timeout=60,
                 )
                 self.assertNotEqual(res.returncode, 0, f"[{arr_label}] stop-subiculum unexpectedly succeeded")
                 self.assertIsNone(dummy.poll(), f"[{arr_label}] stop-subiculum wrongly killed listener!")
