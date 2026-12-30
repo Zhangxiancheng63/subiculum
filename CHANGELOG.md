@@ -2,6 +2,17 @@
 
 All notable changes to Subiculum are documented in this file.
 
+## [0.2.2] - 2026-12-30 (Alpha Release Automation, Pre-PyPI)
+
+### Added
+- **Automated GitHub Release artifacts (`.github/workflows/release.yml`)**: builds wheel/sdist on `v*` tags (or manual `workflow_dispatch`), runs `scripts/security_gate.py --dist dist`, verifies the bare zero-extra wheel (`--version`, `doctor`, `ERR_EMBED_EXTRA_MISSING`, `--embedder fake`), generates `SHA256SUMS.txt`, and attaches verified artifacts to the GitHub Release using only official `actions/checkout@v7`, `actions/setup-python@v7`, and built-in `gh`.
+
+### Fixed
+- **Windows PowerShell guard test headroom**: raised `stop-subiculum.ps1` subprocess timeouts from `30s` to `60s` in `tests/test_cutover_readiness_hardening.py` to avoid false timeouts during cold PowerShell startup on loaded Windows hosts.
+
+### Notes
+- Verified `https://pypi.org/pypi/subiculum/json` returned `404` (unregistered) on 2026-12-30; `subiculum.com` remains an unrelated commercial product to review before any PyPI release.
+
 ## [0.2.1] - 2026-12-30 (Alpha Polish, Pre-PyPI)
 
 ### Added

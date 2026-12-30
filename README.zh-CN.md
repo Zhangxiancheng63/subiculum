@@ -7,7 +7,7 @@
 
 **面向 AI 编程助手的离线优先本地工程记忆库** —— 基于 SQLite（双通道 `FTS5` + int8 `sqlite-vec`），提供硬项目边界隔离、可选单主/只读副本 `Outbox-First` 离线同步、重启 `Overlay` 自动重建、多分支显式 `CAS` 冲突消解与授权子集快照重建。
 
-> **状态说明（`v0.2.1` Alpha，尚未发布 PyPI）**：当前请直接从源码安装。另外提示，`subiculum.com` 已是无关的现有商业记忆产品，正式发包前可按需调整仓库/包名。
+> **状态说明（`v0.2.2` Alpha，尚未发布 PyPI）**：当前可从源码安装，或直接从 [GitHub Releases](https://github.com/Zhangxiancheng63/subiculum/releases) 下载通过安全门禁与零扩展烟测的 wheel/sdist 及 `SHA256SUMS.txt`（2026-12-30 核查 PyPI 上 `subiculum` 尚未注册；另提示 `subiculum.com` 已是无关商业产品，正式发包前可按需复核命名）。
 
 [English README](README.md) · [中文 Skill (SKILL.zh-CN.md)](SKILL.zh-CN.md) · [English Skill](SKILL.md) · [安装与备份指南](AGENT_INSTALL.md) · [定位与竞品 ADR](docs/adr/comparison-mem0-zep-memos.md) · [可选多机同步](docs/SYNC_SETUP.md) · [安全政策](SECURITY.md) · [贡献指南](CONTRIBUTING.md) · [Apache-2.0](LICENSE)
 
