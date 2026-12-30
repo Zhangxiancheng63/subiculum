@@ -2,6 +2,16 @@
 
 All notable changes to Subiculum are documented in this file.
 
+## [0.2.1] - 2026-12-30 (Alpha Polish, Pre-PyPI)
+
+### Added
+- **CLI version flag**: `subiculum -V` / `subiculum --version` now prints `subiculum <version>` cleanly and exits `0`.
+- **README status badges**: added CI workflow, release (incl. prereleases), Python 3.12+, and Apache-2.0 badges to `README.md` and `README.zh-CN.md`.
+
+### Fixed
+- **Slow-drip TCP test determinism**: added shared `drain_http_request()` helper in `tests/_fixtures.py` and updated raw TCP mock servers in `tests/test_cutover_readiness_hardening.py` (with thread `ready_ev` synchronization) and `tests/test_perf_observability.py` to drain full HTTP headers + `Content-Length` bodies before replying or closing, eliminating intermittent Linux `TCP RST` / `RemoteProtocolError` flakes.
+- **CLI help & ADR freshness**: updated `subiculum serve` help text to clarify `subiculum[all]` (or `[sync]` with `embedding_model="fake"`), and added a v0.2.0 packaging update note to `docs/adr/comparison-mem0-zep-memos.md`.
+
 ## [0.2.0] - 2026-12-29 (Alpha, Slim Core Packaging, Pre-PyPI)
 
 ### Changed (Packaging)

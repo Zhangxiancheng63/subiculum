@@ -1,8 +1,13 @@
 # Subiculum
 
+[![CI](https://github.com/Zhangxiancheng63/subiculum/actions/workflows/ci.yml/badge.svg)](https://github.com/Zhangxiancheng63/subiculum/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Zhangxiancheng63/subiculum?include_prereleases&label=release)](https://github.com/Zhangxiancheng63/subiculum/releases)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](pyproject.toml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
+
 **面向 AI 编程助手的离线优先本地工程记忆库** —— 基于 SQLite（双通道 `FTS5` + int8 `sqlite-vec`），提供硬项目边界隔离、可选单主/只读副本 `Outbox-First` 离线同步、重启 `Overlay` 自动重建、多分支显式 `CAS` 冲突消解与授权子集快照重建。
 
-> **状态说明（`v0.2.0` Alpha，尚未发布 PyPI）**：当前请直接从源码安装。另外提示，`subiculum.com` 已是无关的现有商业记忆产品，正式发包前可按需调整仓库/包名。
+> **状态说明（`v0.2.1` Alpha，尚未发布 PyPI）**：当前请直接从源码安装。另外提示，`subiculum.com` 已是无关的现有商业记忆产品，正式发包前可按需调整仓库/包名。
 
 [English README](README.md) · [中文 Skill (SKILL.zh-CN.md)](SKILL.zh-CN.md) · [English Skill](SKILL.md) · [安装与备份指南](AGENT_INSTALL.md) · [定位与竞品 ADR](docs/adr/comparison-mem0-zep-memos.md) · [可选多机同步](docs/SYNC_SETUP.md) · [安全政策](SECURITY.md) · [贡献指南](CONTRIBUTING.md) · [Apache-2.0](LICENSE)
 

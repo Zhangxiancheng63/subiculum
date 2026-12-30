@@ -1,6 +1,7 @@
 # ADR: Positioning & Competitive Trade-offs — Subiculum vs Local SQLite MCP Peers & Memory Frameworks
 
 - **Status**: Accepted (v0.1.0 Alpha)
+- **Packaging Update (v0.2.0, 2026-12-29)**: `fastembed` (`onnxruntime`) has been split out of core dependencies into the optional `subiculum[embed]` extra (with `subiculum[all]` combining `embed` + `sync`). Base `pip install .` now pulls only `PyYAML`, `jieba`, `numpy`, and `sqlite-vec`.
 - **Context**: Choosing the right scope and honest positioning for a local-first AI coding agent memory engine, comparing both **direct SQLite/MCP peers** and **larger memory frameworks**.
 
 ---

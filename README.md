@@ -1,8 +1,13 @@
 # Subiculum
 
+[![CI](https://github.com/Zhangxiancheng63/subiculum/actions/workflows/ci.yml/badge.svg)](https://github.com/Zhangxiancheng63/subiculum/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Zhangxiancheng63/subiculum?include_prereleases&label=release)](https://github.com/Zhangxiancheng63/subiculum/releases)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](pyproject.toml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
+
 **Offline-first local engineering memory for AI coding agents** — SQLite (`FTS5` + int8 `sqlite-vec`), hard per-project isolation, optional single-primary / read-replica `Outbox-First` sync, read-your-own-writes overlay crash recovery, explicit multi-branch CAS conflict resolution, and authorized subset snapshot rebuilding.
 
-> **Status (`v0.2.0` Alpha, Pre-PyPI)**: Install from source today (see Quickstart below). Note: `subiculum.com` is an unrelated existing commercial product; package/repo naming may be refined before PyPI publication.
+> **Status (`v0.2.1` Alpha, Pre-PyPI)**: Install from source today (see Quickstart below). Note: `subiculum.com` is an unrelated existing commercial product; package/repo naming may be refined before PyPI publication.
 
 [中文文档 (README.zh-CN.md)](README.zh-CN.md) · [Agent Skill (SKILL.md)](SKILL.md) · [中文 Skill](SKILL.zh-CN.md) · [Install Guide](AGENT_INSTALL.md) · [Positioning & Comparison ADR](docs/adr/comparison-mem0-zep-memos.md) · [Optional Sync Guide](docs/SYNC_SETUP.md) · [Security Policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Apache-2.0](LICENSE)
 
