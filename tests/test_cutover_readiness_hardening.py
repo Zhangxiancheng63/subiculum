@@ -738,15 +738,18 @@ class TestCutoverReadinessHardening(unittest.TestCase):
         """Round 4: Slow-drip response headers (1 line every 40ms) MUST abort near 150ms total budget."""
         import threading
         from subiculum.replication.client import SyncClient
+        from tests._fixtures import drain_http_request
 
         srv_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         srv_sock.bind(("127.0.0.1", 0))
         srv_sock.listen(4)
         port = int(srv_sock.getsockname()[1])
         stop_ev = threading.Event()
+        ready_ev = threading.Event()
 
         def _serve_slow_headers() -> None:
             srv_sock.settimeout(0.2)
+            ready_ev.set()
             while not stop_ev.is_set():
                 try:
                     conn, _ = srv_sock.accept()
@@ -755,8 +758,7 @@ class TestCutoverReadinessHardening(unittest.TestCase):
                 except OSError:
                     break
                 try:
-                    conn.settimeout(1.0)
-                    _ = conn.recv(4096)
+                    _ = drain_http_request(conn, timeout_s=2.0)
                     header_lines = [
                         b"HTTP/1.1 200 OK\r\n",
                         b"Content-Type: application/octet-stream\r\n",
@@ -785,6 +787,7 @@ class TestCutoverReadinessHardening(unittest.TestCase):
 
         th = threading.Thread(target=_serve_slow_headers, daemon=True)
         th.start()
+        ready_ev.wait(timeout=2.0)
         r_cfg = _make_cfg(
             self.root / "r_slow_hdr_drip",
             role="replica",
@@ -896,15 +899,18 @@ class TestCutoverReadinessHardening(unittest.TestCase):
         """Round 5: Delta pull_replay() MUST enforce total wall-clock deadline against 40ms slow-drip headers."""
         import threading
         from subiculum.replication.client import SyncClient
+        from tests._fixtures import drain_http_request
 
         srv_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         srv_sock.bind(("127.0.0.1", 0))
         srv_sock.listen(4)
         port = int(srv_sock.getsockname()[1])
         stop_ev = threading.Event()
+        ready_ev = threading.Event()
 
         def _serve_slow_delta_headers() -> None:
             srv_sock.settimeout(0.2)
+            ready_ev.set()
             while not stop_ev.is_set():
                 try:
                     conn, _ = srv_sock.accept()
@@ -913,8 +919,7 @@ class TestCutoverReadinessHardening(unittest.TestCase):
                 except OSError:
                     break
                 try:
-                    conn.settimeout(1.0)
-                    _ = conn.recv(4096)
+                    _ = drain_http_request(conn, timeout_s=2.0)
                     body = b'{"mode":"delta","epoch":1,"current_seq":1,"entries":[]}'
                     header_lines = [
                         b"HTTP/1.1 200 OK\r\n",
@@ -944,6 +949,7 @@ class TestCutoverReadinessHardening(unittest.TestCase):
 
         th = threading.Thread(target=_serve_slow_delta_headers, daemon=True)
         th.start()
+        ready_ev.wait(timeout=2.0)
         r_cfg = _make_cfg(
             self.root / "r_delta_drip",
             role="replica",

@@ -381,9 +381,10 @@ def test_keepalive_slow_drip_deadline_and_stale_recovery(tmp_path: Path) -> None
             except OSError:
                 break
             try:
-                conn.settimeout(0.5)
+                from tests._fixtures import drain_http_request
+
                 try:
-                    conn.recv(4096)
+                    drain_http_request(conn, timeout_s=1.0)
                 except OSError:
                     pass
                 conn.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 500\r\n\r\n")
@@ -765,9 +766,10 @@ def test_p1_5_sync_client_close_aborts_inflight_snapshot_and_blocks_reuse(tmp_pa
                 break
             connected.set()
             try:
-                conn.settimeout(1.0)
+                from tests._fixtures import drain_http_request
+
                 try:
-                    conn.recv(4096)
+                    drain_http_request(conn, timeout_s=1.0)
                 except OSError:
                     pass
                 # Hold open silently until stopped
